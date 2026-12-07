@@ -1,0 +1,482 @@
+"""Sessions audio Windows (WASAPI) : toutes les sorties, tous les volumes."""
+
+from __future__ import annotations
+
+import time
+from collections import defaultdict
+from dataclasses import dataclass, field
+
+import comtypes  # noqa: F401  (initialise COM dans le thread principal)
+from pycaw.api.audioclient import ISimpleAudioVolume
+from pycaw.api.audiopolicy import IAudioSessionControl2
+from pycaw.api.endpointvolume import IAudioMeterInformation
+from pycaw.constants import DEVICE_STATE, EDataFlow
+from pycaw.utils import AudioUtilities
+
+from .config import Config
+from .wininfo import app_display_name, process_exe
+
+SYSTEM_KEY = "system:sounds"
+ALL_DEVICES = "__all__"
+FLOW_RENDER = "render"
+FLOW_CAPTURE = "capture"
+
+
+@dataclass
+class SessionHandle:
+    """Une session audio concrète (un flux d'une application sur une sortie)."""
+
+    ctl: object
+    volume: object
+    device_id: str
+    device_name: str
+    pid: int
+    exe: str
+    display_name: str
+    icon_path: str
+    state: int
+    is_system: bool
+    key: str
+    name: str
+    volume_value: float
+    muted: bool
+    meter: object | None = field(default=None, repr=False)
+
+    def peak(self) -> float:
+        try:
+            if self.meter is None:
+                self.meter = self.ctl.QueryInterface(IAudioMeterInformation)
+            value = float(self.meter.GetPeakValue())
+            if value != value:  # NaN
+                return 0.0
+            return max(0.0, min(1.0, value))
+        except Exception:
+            return 0.0
+
+
+@dataclass
+class Channel:
+    """Une tranche de la table de mixage (application, éventuellement multi-sorties)."""
+
+    key: str
+    name: str
+    exe: str
+    is_system: bool
+    handles: list[SessionHandle]
+    volume: float
+    muted: bool
+    active: bool
+    pinned: bool
+    device_names: tuple[str, ...]
+    pids: tuple[int, ...]
+
+    @property
+    def has_session(self) -> bool:
+        return bool(self.handles)
+
+    @property
+    def session_count(self) -> int:
+        return len(self.handles)
+
+
+class AudioBackend:
+    """Énumère et pilote les sessions audio de toutes les sorties actives."""
+
+    def __init__(self, config: Config) -> None:
+        self.config = config
+        self.flow = FLOW_RENDER
+        self.last_error = ""
+        self._devices: dict[str, list] = {
+            FLOW_RENDER: [],
+            FLOW_CAPTURE: [],
+        }
+        self._device_by_id: dict[str, dict[str, object]] = {
+            FLOW_RENDER: {},
+            FLOW_CAPTURE: {},
+        }
+        self._scan_at = {FLOW_RENDER: 0.0, FLOW_CAPTURE: 0.0}
+        self._all_handles: dict[str, list[SessionHandle]] = {}
+        self._channels: dict[str, Channel] = {}
+        self._restored: set[tuple[str, int, str]] = set()
+        self._name_cache: dict[str, str] = {}
+        try:
+            comtypes.CoInitialize()
+        except Exception:
+            pass
+        self.scan_devices(FLOW_RENDER)
+        self.scan_devices(FLOW_CAPTURE)
+        self.last_error = ""
+
+    @property
+    def devices(self) -> list:
+        return self._devices[self.flow]
+
+    # ------------------------------------------------------------------ périphériques
+    def scan_devices(self, flow: str | None = None) -> list:
+        flow = flow or self.flow
+        data_flow = (
+            EDataFlow.eRender.value
+            if flow == FLOW_RENDER
+            else EDataFlow.eCapture.value
+        )
+        try:
+            devices = AudioUtilities.GetAllDevices(
+                data_flow=data_flow,
+                device_state=DEVICE_STATE.ACTIVE.value,
+            )
+        except Exception as exc:
+            if flow == self.flow:
+                self.last_error = f"Périphériques audio illisibles ({exc})"
+            return self._devices[flow]
+        self._devices[flow] = [
+            d for d in devices if getattr(d, "FriendlyName", "")
+        ]
+        self._device_by_id[flow] = {
+            d.id: d for d in self._devices[flow]
+        }
+        self._scan_at[flow] = time.monotonic()
+        if flow == self.flow:
+            self.last_error = ""
+        return self._devices[flow]
+
+    def set_flow(self, flow: str) -> None:
+        if flow == self.flow:
+            return
+        self.flow = flow
+        self._all_handles = {}
+        self._channels = {}
+        self._restored = set()
+        self.last_error = ""
+
+    def default_device_id(self, flow: str | None = None) -> str | None:
+        flow = flow or self.flow
+        try:
+            if flow == FLOW_CAPTURE:
+                return AudioUtilities.GetMicrophone().GetId()
+            return AudioUtilities.GetSpeakers().id
+        except Exception:
+            devices = self._devices[flow]
+            return devices[0].id if devices else None
+
+    def master(self, device_id: str) -> tuple[float, bool] | None:
+        device = self._device_by_id[self.flow].get(device_id)
+        if device is None:
+            return None
+        try:
+            endpoint = device.EndpointVolume
+            return (
+                float(endpoint.GetMasterVolumeLevelScalar()),
+                bool(endpoint.GetMute()),
+            )
+        except Exception:
+            return None
+
+    def set_master(
+        self,
+        device_id: str,
+        volume: float | None = None,
+        muted: bool | None = None,
+    ) -> None:
+        device = self._device_by_id[self.flow].get(device_id)
+        if device is None:
+            return
+        try:
+            endpoint = device.EndpointVolume
+            if volume is not None:
+                endpoint.SetMasterVolumeLevelScalar(
+                    max(0.0, min(1.0, float(volume))), None
+                )
+            if muted is not None:
+                endpoint.SetMute(bool(muted), None)
+        except Exception:
+            pass
+
+    # ------------------------------------------------------------------ sessions
+    def refresh(
+        self,
+        device_filter: str = ALL_DEVICES,
+        flow: str | None = None,
+    ) -> None:
+        if flow is not None and flow != self.flow:
+            self.set_flow(flow)
+        if (
+            not self.devices
+            or time.monotonic() - self._scan_at[self.flow] > 15
+        ):
+            self.scan_devices(self.flow)
+
+        handles: dict[str, list[SessionHandle]] = defaultdict(list)
+        for device in list(self.devices):
+            try:
+                manager = device.AudioSessionManager
+                enumerator = manager.GetSessionEnumerator()
+                count = enumerator.GetCount()
+            except Exception:
+                continue
+            for index in range(count):
+                handle = self._read_session(enumerator, index, device)
+                if handle is not None:
+                    handles[handle.key].append(handle)
+
+        self._all_handles = dict(handles)
+        if self.flow == FLOW_RENDER:
+            live = {
+                (handle.key, handle.pid, handle.device_id)
+                for group in self._all_handles.values()
+                for handle in group
+            }
+            self._restored &= live
+            self._restore_pinned()
+            for key, entry in self.config.pinned.items():
+                group = self._all_handles.get(key)
+                if not group:
+                    continue
+                entry["volume"] = max(h.volume_value for h in group)
+                entry["muted"] = all(h.muted for h in group)
+
+        filtered: dict[str, list[SessionHandle]] = {}
+        for key, group in self._all_handles.items():
+            if device_filter == ALL_DEVICES:
+                filtered[key] = list(group)
+            else:
+                kept = [h for h in group if h.device_id == device_filter]
+                if kept:
+                    filtered[key] = kept
+        self._build_channels(filtered)
+
+    def _app_name(self, exe: str, display_name: str, pid: int) -> str:
+        if exe:
+            cached = self._name_cache.get(exe)
+            if cached:
+                return cached
+            name = app_display_name(exe)
+            self._name_cache[exe] = name
+            return name
+        if display_name and not display_name.startswith("@"):
+            return display_name
+        return f"Processus {pid}"
+
+    def _read_session(self, enumerator, index: int, device) -> SessionHandle | None:
+        try:
+            ctl = enumerator.GetSession(index)
+            if ctl is None:
+                return None
+            ctl2 = ctl.QueryInterface(IAudioSessionControl2)
+            if ctl2 is None:
+                return None
+            pid = int(ctl2.GetProcessId() or 0)
+            try:
+                display_name = ctl2.GetDisplayName() or ""
+            except Exception:
+                display_name = ""
+            try:
+                icon_path = ctl2.GetIconPath() or ""
+            except Exception:
+                icon_path = ""
+            is_system = pid == 0
+            exe = "" if is_system else process_exe(pid)
+            volume = ctl2.QueryInterface(ISimpleAudioVolume)
+            value = float(volume.GetMasterVolume())
+            muted = bool(volume.GetMute())
+            state = int(ctl2.GetState())
+            key = (
+                SYSTEM_KEY
+                if is_system
+                else (exe.lower() if exe else f"pid:{pid}")
+            )
+            return SessionHandle(
+                ctl=ctl2,
+                volume=volume,
+                device_id=device.id,
+                device_name=getattr(device, "FriendlyName", ""),
+                pid=pid,
+                exe=exe,
+                display_name=display_name,
+                icon_path=icon_path,
+                state=state,
+                is_system=is_system,
+                key=key,
+                name="Sons système" if is_system else self._app_name(exe, display_name, pid),
+                volume_value=value,
+                muted=muted,
+            )
+        except Exception:
+            return None
+
+    def _restore_pinned(self) -> None:
+        for key, group in self._all_handles.items():
+            entry = self.config.pinned.get(key)
+            if not entry:
+                continue
+            volume = max(0.0, min(1.0, float(entry.get("volume", 1.0))))
+            muted = bool(entry.get("muted", False))
+            for handle in group:
+                marker = (key, handle.pid, handle.device_id)
+                if marker in self._restored:
+                    continue
+                try:
+                    handle.volume.SetMasterVolume(volume, None)
+                    handle.volume.SetMute(muted, None)
+                    handle.volume_value = volume
+                    handle.muted = muted
+                except Exception:
+                    pass
+                self._restored.add(marker)
+
+    def _build_channels(self, filtered: dict[str, list[SessionHandle]]) -> None:
+        channels: dict[str, Channel] = {}
+        for key, group in filtered.items():
+            first = group[0]
+            entry = (
+                self.config.pinned.get(key)
+                if self.flow == FLOW_RENDER
+                else None
+            )
+            display_name = first.name
+            if entry is not None and entry.get("name"):
+                display_name = str(entry["name"])
+            channels[key] = Channel(
+                key=key,
+                name=display_name,
+                exe=first.exe,
+                is_system=first.is_system,
+                handles=list(group),
+                volume=max((h.volume_value for h in group), default=1.0),
+                muted=all(h.muted for h in group),
+                active=any(h.state == 1 for h in group),
+                pinned=key in self.config.pinned,
+                device_names=tuple(sorted({h.device_name for h in group})),
+                pids=tuple(sorted({h.pid for h in group if h.pid})),
+            )
+        self._channels = channels
+
+    # ------------------------------------------------------------------ actions
+    def set_volume(self, key: str, value: float) -> None:
+        value = max(0.0, min(1.0, float(value)))
+        for handle in self._all_handles.get(key, []):
+            try:
+                handle.volume.SetMasterVolume(value, None)
+                handle.volume_value = value
+                self._restored.add((key, handle.pid, handle.device_id))
+            except Exception:
+                pass
+        channel = self._channels.get(key)
+        if channel is not None:
+            channel.volume = value
+        if self.flow == FLOW_RENDER:
+            entry = self.config.pinned.get(key)
+            if entry is not None:
+                entry["volume"] = value
+
+    def set_mute(self, key: str, muted: bool) -> None:
+        for handle in self._all_handles.get(key, []):
+            try:
+                handle.volume.SetMute(bool(muted), None)
+                handle.muted = bool(muted)
+                self._restored.add((key, handle.pid, handle.device_id))
+            except Exception:
+                pass
+        channel = self._channels.get(key)
+        if channel is not None:
+            channel.muted = bool(muted)
+        if self.flow == FLOW_RENDER:
+            entry = self.config.pinned.get(key)
+            if entry is not None:
+                entry["muted"] = bool(muted)
+
+    def peak(self, key: str) -> float:
+        channel = self._channels.get(key)
+        if channel is None:
+            return 0.0
+        best = 0.0
+        for handle in channel.handles:
+            best = max(best, handle.peak())
+        return best
+
+    # ------------------------------------------------------------------ lecture
+    def channels(self) -> list[Channel]:
+        """Tranches actives + applications épinglées en attente de son."""
+        if self.flow == FLOW_CAPTURE:
+            return [c for c in self._channels.values() if not c.is_system]
+        result = list(self._channels.values())
+        known = set(self._channels)
+        for key, entry in self.config.pinned.items():
+            if key in known or key == SYSTEM_KEY:
+                continue
+            group = self._all_handles.get(key, [])
+            if group:
+                volume = max(h.volume_value for h in group)
+                muted = all(h.muted for h in group)
+                active = any(h.state == 1 for h in group)
+                devices = tuple(sorted({h.device_name for h in group}))
+                pids = tuple(sorted({h.pid for h in group if h.pid}))
+            else:
+                volume = max(
+                    0.0, min(1.0, float(entry.get("volume", 1.0)))
+                )
+                muted = bool(entry.get("muted", False))
+                active = False
+                devices = ()
+                pids = ()
+            result.append(
+                Channel(
+                    key=key,
+                    name=str(entry.get("name") or key),
+                    exe=str(entry.get("exe") or ""),
+                    is_system=False,
+                    handles=[],
+                    volume=volume,
+                    muted=muted,
+                    active=active,
+                    pinned=True,
+                    device_names=devices,
+                    pids=pids,
+                )
+            )
+        return result
+
+    def get_channel(self, key: str) -> Channel | None:
+        if key in self._channels:
+            return self._channels[key]
+        group = self._all_handles.get(key)
+        if group:
+            first = group[0]
+            return Channel(
+                key=key,
+                name=first.name,
+                exe=first.exe,
+                is_system=first.is_system,
+                handles=list(group),
+                volume=max(h.volume_value for h in group),
+                muted=all(h.muted for h in group),
+                active=any(h.state == 1 for h in group),
+                pinned=key in self.config.pinned,
+                device_names=tuple(
+                    sorted({h.device_name for h in group})
+                ),
+                pids=tuple(sorted({h.pid for h in group if h.pid})),
+            )
+        for channel in self.channels():
+            if channel.key == key:
+                return channel
+        return None
+
+    @property
+    def session_count(self) -> int:
+        if self.flow == FLOW_CAPTURE:
+            return sum(
+                1
+                for group in self._all_handles.values()
+                for handle in group
+                if not handle.is_system
+            )
+        return sum(len(group) for group in self._all_handles.values())
+
+    @property
+    def active_session_count(self) -> int:
+        return sum(
+            1
+            for group in self._all_handles.values()
+            for handle in group
+            if handle.state == 1 and not (self.flow == FLOW_CAPTURE and handle.is_system)
+        )

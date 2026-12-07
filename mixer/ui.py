@@ -1,0 +1,1197 @@
+"""OpenWinMixer — fenêtre principale de la table de mixage."""
+
+from __future__ import annotations
+
+import base64
+import ctypes
+import os
+import sys
+import time
+import traceback
+import tkinter as tk
+from tkinter import ttk
+
+from .audio import (
+    ALL_DEVICES,
+    FLOW_CAPTURE,
+    FLOW_RENDER,
+    AudioBackend,
+    Channel,
+)
+from .config import Config, log_path
+from .tray import TrayIcon
+from .widgets import (
+    ACCENT,
+    BG,
+    DIM,
+    MUTED,
+    PANEL,
+    RED,
+    ROW,
+    TEXT,
+    AppIcon,
+    IconButton,
+    PeakMeter,
+    PillButton,
+    ScrollFrame,
+    Slider,
+)
+from .wininfo import (
+    app_display_name,
+    apply_app_icon,
+    bundled_icon_png,
+    extract_icon_png,
+    free_app_icons,
+    parent_window,
+    set_app_user_model_id,
+    visible_apps,
+)
+
+ASSETS_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets"
+)
+
+
+def enable_dpi_awareness() -> None:
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+def short_device(name: str, limit: int = 24) -> str:
+    name = name.strip()
+    return name if len(name) <= limit else name[: limit - 1] + "…"
+
+
+def log_exception(exc_type, exc_value, tb) -> None:
+    try:
+        path = log_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as stream:
+            stream.write(time.strftime("\n[%Y-%m-%d %H:%M:%S]\n"))
+            traceback.print_exception(exc_type, exc_value, tb, file=stream)
+    except Exception:
+        pass
+
+
+class ChannelRow(tk.Frame):
+    """Une tranche : icône, nom, curseur, VU-mètre, mute, épingle."""
+
+    def __init__(
+        self,
+        master,
+        key: str,
+        photo,
+        on_volume,
+        on_volume_commit,
+        on_mute,
+        on_pin,
+    ) -> None:
+        super().__init__(
+            master,
+            bg=ROW,
+            highlightthickness=1,
+            highlightbackground="#252932",
+            highlightcolor="#252932",
+        )
+        self.key = key
+        self._photo = photo
+        self._on_volume = on_volume
+        self._on_volume_commit = on_volume_commit
+        self._on_mute = on_mute
+        self._on_pin = on_pin
+        self._volume = 1.0
+        self._muted = False
+        self._system = False
+
+        self.grid_columnconfigure(2, weight=1)
+
+        self.icon = AppIcon(self, bg=ROW, size=34)
+        self.icon.grid(row=0, column=0, rowspan=2, padx=(12, 12), pady=12)
+
+        self.text = tk.Frame(self, bg=ROW)
+        self.text.grid(row=0, column=1, rowspan=2, sticky="w")
+        self.name = tk.Label(
+            self.text,
+            text="",
+            bg=ROW,
+            fg=TEXT,
+            font=("Segoe UI Semibold", 10),
+            anchor="w",
+            width=30,
+        )
+        self.name.pack(anchor="w")
+        self.sub = tk.Label(
+            self.text,
+            text="",
+            bg=ROW,
+            fg=MUTED,
+            font=("Segoe UI", 8),
+            anchor="w",
+            width=40,
+        )
+        self.sub.pack(anchor="w", pady=(2, 0))
+
+        self.controls = tk.Frame(self, bg=ROW)
+        self.controls.grid(
+            row=0, column=2, rowspan=2, sticky="ew", padx=(6, 10), pady=(11, 9)
+        )
+        self.slider = Slider(
+            self.controls,
+            value=1.0,
+            bg=ROW,
+            on_change=self._change,
+            on_release=self._release,
+        )
+        self.slider.pack(fill="x")
+        self.meter = PeakMeter(self.controls, bg=ROW)
+        self.meter.pack(fill="x", pady=(2, 0))
+
+        self.pct = tk.Label(
+            self,
+            text="100 %",
+            bg=ROW,
+            fg=TEXT,
+            font=("Segoe UI Semibold", 10),
+            width=5,
+            anchor="e",
+        )
+        self.pct.grid(row=0, column=3, rowspan=2, padx=(0, 6))
+
+        self.mute_btn = IconButton(self, "mute", self._toggle_mute, bg=ROW)
+        self.mute_btn.grid(row=0, column=4, rowspan=2, padx=(0, 2))
+        self.pin_btn = IconButton(self, "pin", self._toggle_pin, bg=ROW)
+        self.pin_btn.grid(row=0, column=5, rowspan=2, padx=(0, 10))
+
+    # ------------------------------------------------------------------ update
+    def update_channel(
+        self, channel: Channel, show_device: bool, allow_pin: bool = True
+    ) -> None:
+        self._system = channel.is_system
+        self.name.configure(text=channel.name or "Application")
+        self.sub.configure(text=self._subtitle(channel, show_device))
+
+        if channel.is_system:
+            self.icon.set_speaker()
+        elif self._photo is not None:
+            self.icon.set_photo(self._photo)
+        else:
+            self.icon.set_letter(channel.name)
+
+        if channel.is_system or not allow_pin:
+            self.pin_btn.grid_remove()
+        else:
+            self.pin_btn.grid()
+
+        if not self.slider.dragging:
+            self._volume = channel.volume
+            self.slider.set_value(channel.volume)
+            self.pct.configure(text=f"{int(round(channel.volume * 100))} %")
+        self._muted = channel.muted
+        self.mute_btn.set_active(channel.muted)
+        self.pin_btn.set_active(channel.pinned and allow_pin)
+        self.slider.set_enabled(channel.has_session or channel.pinned)
+
+    def _subtitle(self, channel: Channel, show_device: bool) -> str:
+        parts: list[str] = []
+        if channel.is_system:
+            parts.append("Sons système Windows")
+        elif channel.exe:
+            parts.append(os.path.basename(channel.exe))
+            base_name = app_display_name(channel.exe)
+            if channel.name and channel.name.casefold() != base_name.casefold():
+                parts.append(base_name)
+        else:
+            parts.append("application")
+        if channel.pids:
+            parts.append(f"PID {channel.pids[0]}")
+        if channel.has_session:
+            parts.append("en lecture" if channel.active else "silencieux")
+            if channel.session_count > 1:
+                parts.append(f"{channel.session_count} sessions")
+            if show_device and len(channel.device_names) == 1:
+                parts.append(short_device(channel.device_names[0]))
+        elif channel.device_names:
+            if channel.active:
+                parts.append("en lecture")
+            parts.append(
+                "sur " + short_device(" / ".join(channel.device_names))
+            )
+        else:
+            parts.append("en attente d'audio")
+        return "  ·  ".join(parts)
+
+    def set_peak(self, level: float) -> None:
+        self.meter.set_level(level)
+
+    # ------------------------------------------------------------------ events
+    def _change(self, value: float) -> None:
+        self._volume = value
+        self.pct.configure(text=f"{int(round(value * 100))} %")
+        self._on_volume(self.key, value)
+
+    def _release(self, value: float) -> None:
+        self._on_volume_commit(self.key, value)
+
+    def _toggle_mute(self) -> None:
+        new_state = not self._muted
+        self._muted = new_state
+        self.mute_btn.set_active(new_state)
+        self._on_mute(self.key, new_state)
+
+    def _toggle_pin(self) -> None:
+        self._on_pin(self.key)
+
+    def bind_wheel(self, handler) -> None:
+        def bind(widget) -> None:
+            widget.bind("<MouseWheel>", handler, add="+")
+            for child in widget.winfo_children():
+                bind(child)
+
+        bind(self)
+
+
+class AddAppDialog(tk.Toplevel):
+    """Liste des applications ouvertes pour les épingler dans la table."""
+
+    WIDTH = 620
+    HEIGHT = 560
+
+    def __init__(self, app: "MixerApp") -> None:
+        super().__init__(app.root)
+        self.app = app
+        self.title("Ajouter une application")
+        logo = os.path.join(ASSETS_DIR, "logo.ico")
+        if os.path.isfile(logo):
+            try:
+                self.iconbitmap(logo)
+            except tk.TclError:
+                pass
+        self.configure(bg=BG)
+        self.resizable(False, True)
+        self.transient(app.root)
+        self._apps: list = []
+        self._visible: list = []
+
+        container = tk.Frame(self, bg=BG)
+        container.pack(fill="both", expand=True, padx=22, pady=18)
+
+        tk.Label(
+            container,
+            text="Ajouter une application",
+            bg=BG,
+            fg=TEXT,
+            font=("Segoe UI Semibold", 15),
+        ).pack(anchor="w")
+        tk.Label(
+            container,
+            text=(
+                "Choisissez une application ouverte : elle restera dans la table, "
+                "même quand elle ne joue aucun son, avec le volume que vous réglez."
+            ),
+            bg=BG,
+            fg=MUTED,
+            font=("Segoe UI", 9),
+            wraplength=560,
+            justify="left",
+        ).pack(anchor="w", pady=(4, 12))
+
+        self.search_var = tk.StringVar()
+        search = tk.Entry(
+            container,
+            textvariable=self.search_var,
+            bg="#1e2128",
+            fg=TEXT,
+            insertbackground=TEXT,
+            relief="flat",
+            font=("Segoe UI", 10),
+        )
+        search.pack(fill="x", ipady=8, padx=1)
+        search.bind("<KeyRelease>", lambda _event: self._filter())
+
+        wrap = tk.Frame(container, bg=BG)
+        wrap.pack(fill="both", expand=True, pady=(12, 12))
+
+        self.listbox = tk.Listbox(
+            wrap,
+            bg="#171a20",
+            fg=TEXT,
+            selectbackground=ACCENT,
+            selectforeground="#ffffff",
+            activestyle="none",
+            highlightthickness=0,
+            bd=0,
+            font=("Segoe UI", 10),
+            exportselection=False,
+        )
+        scrollbar = ttk.Scrollbar(
+            wrap,
+            orient="vertical",
+            command=self.listbox.yview,
+            style="Mixer.Vertical.TScrollbar",
+        )
+        self.listbox.configure(yscrollcommand=scrollbar.set)
+        self.listbox.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        self.listbox.bind("<Double-Button-1>", lambda _event: self._add_selected())
+        self.listbox.bind("<Return>", lambda _event: self._add_selected())
+
+        footer = tk.Frame(container, bg=BG)
+        footer.pack(fill="x")
+        self.count_label = tk.Label(
+            footer, text="", bg=BG, fg=DIM, font=("Segoe UI", 8)
+        )
+        self.count_label.pack(side="left")
+        PillButton(
+            footer,
+            "Épingler",
+            self._add_selected,
+            bg=BG,
+            fill="#2f6df6",
+            hover="#4a80ff",
+            fg="#ffffff",
+            height=32,
+            padx=18,
+        ).pack(side="right")
+        PillButton(
+            footer,
+            "Annuler",
+            self.destroy,
+            bg=BG,
+            fill="#242833",
+            hover="#303646",
+            fg=TEXT,
+            height=32,
+        ).pack(side="right", padx=(0, 8))
+
+        self.bind("<Escape>", lambda _event: self.destroy())
+
+        pinned = set(self.app.config.pinned)
+        self._apps = [a for a in visible_apps() if a.exe.lower() not in pinned]
+        self._filter()
+
+        self.update_idletasks()
+        x = self.app.root.winfo_rootx() + max(
+            0, (self.app.root.winfo_width() - self.WIDTH) // 2
+        )
+        y = self.app.root.winfo_rooty() + 60
+        self.geometry(f"{self.WIDTH}x{self.HEIGHT}+{x}+{y}")
+        self.grab_set()
+        self.after(80, search.focus_set)
+
+    def _filter(self) -> None:
+        needle = self.search_var.get().strip().casefold()
+        if needle:
+            self._visible = [
+                a
+                for a in self._apps
+                if needle in a.name.casefold()
+                or needle in a.exe.casefold()
+                or needle in app_display_name(a.exe).casefold()
+            ]
+        else:
+            self._visible = list(self._apps)
+        self.listbox.delete(0, "end")
+        for item in self._visible:
+            base = app_display_name(item.exe)
+            if item.name.casefold() != base.casefold():
+                label = f"{item.name}    ·    {base}"
+            else:
+                label = f"{item.name}    ·    {os.path.basename(item.exe)}"
+            self.listbox.insert("end", label)
+        if self._visible:
+            self.listbox.selection_set(0)
+        else:
+            self.listbox.insert("end", "Aucune application trouvée")
+        self.count_label.configure(
+            text=f"{len(self._visible)} application(s) ouverte(s)"
+        )
+
+    def _add_selected(self) -> None:
+        if not self._visible:
+            return
+        selection = self.listbox.curselection()
+        if not selection or selection[0] >= len(self._visible):
+            return
+        item = self._visible[selection[0]]
+        self.app.pin_app(item.exe, item.name)
+        self.destroy()
+
+
+class MixerApp:
+    """Fenêtre et boucle de rafraîchissement."""
+
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.config = Config()
+        self.backend = AudioBackend(self.config)
+        self.flow = FLOW_RENDER
+        self.filters = {
+            FLOW_RENDER: self.config.device_id
+            or self.backend.default_device_id(FLOW_RENDER)
+            or ALL_DEVICES,
+            FLOW_CAPTURE: self.config.capture_device_id
+            or self.backend.default_device_id(FLOW_CAPTURE)
+            or ALL_DEVICES,
+        }
+        self.device_filter = self.filters[FLOW_RENDER]
+        self.icons: dict[str, tk.PhotoImage | None] = {}
+        self.rows: dict[str, ChannelRow] = {}
+        self._signature = None
+        self._device_labels: list[str] = []
+        self._error = ""
+        self._refreshing = False
+        self._save_job = None
+        self._meter_job = None
+        self._refresh_job = None
+        self._window_icon = None
+        self._window_icons: list = []
+        self._logo_photo = None
+        self.tray = None
+
+        self._build_window()
+        self._build_ui()
+        self._apply_mode()
+        self.refresh()
+        self._meter_job = self.root.after(90, self._meter_tick)
+        self._refresh_job = self.root.after(1800, self._auto_refresh)
+        self.root.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
+        self.root.report_callback_exception = self._on_tk_error
+        try:
+            self.tray = TrayIcon(
+                self.root,
+                on_open=self.restore_from_tray,
+                on_quit=self.quit_app,
+                icon_path=os.path.join(ASSETS_DIR, "logo.ico"),
+            )
+        except Exception:
+            self.tray = None
+
+    # ------------------------------------------------------------------ window
+    def _build_window(self) -> None:
+        self.root.title("OpenWinMixer — table de mixage Windows")
+        self.root.configure(bg=BG)
+        self.root.geometry("980x700")
+        self.root.minsize(890, 540)
+        self.root.option_add("*Font", "{Segoe UI} 9")
+        self.root.option_add("*TCombobox*Listbox.background", "#1c1f27")
+        self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
+        self.root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
+        self.root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
+        self.root.option_add("*TCombobox*Listbox.font", "{Segoe UI} 9")
+        self._configure_style()
+        self._set_window_icon()
+
+    def _configure_style(self) -> None:
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure(
+            "Mixer.TCombobox",
+            fieldbackground=PANEL,
+            background=PANEL,
+            foreground=TEXT,
+            arrowcolor=MUTED,
+            bordercolor="#2c303a",
+            lightcolor="#2c303a",
+            darkcolor="#2c303a",
+            padding=(8, 5),
+            relief="flat",
+        )
+        style.map(
+            "Mixer.TCombobox",
+            fieldbackground=[("readonly", PANEL)],
+            foreground=[("readonly", TEXT)],
+            selectbackground=[("readonly", PANEL)],
+            selectforeground=[("readonly", TEXT)],
+            bordercolor=[("focus", "#3b4250")],
+        )
+        style.configure(
+            "Mixer.Vertical.TScrollbar",
+            background="#2a2e39",
+            troughcolor=BG,
+            bordercolor=BG,
+            arrowcolor=MUTED,
+            lightcolor="#2a2e39",
+            darkcolor="#2a2e39",
+            width=9,
+        )
+        style.map(
+            "Mixer.Vertical.TScrollbar",
+            background=[("active", "#3a3f4c")],
+        )
+
+    def _set_window_icon(self) -> None:
+        logo = os.path.join(ASSETS_DIR, "logo.ico")
+        if os.path.isfile(logo):
+            try:
+                self.root.iconbitmap(logo)
+            except tk.TclError:
+                pass
+            try:
+                hwnd = parent_window(self.root.winfo_id())
+                self._window_icons = apply_app_icon(hwnd, logo)
+                if self._window_icons:
+                    return
+            except Exception:
+                pass
+        system_root = os.environ.get("SystemRoot", r"C:\Windows")
+        for candidate in (
+            os.path.join(system_root, "System32", "AudioSrv.dll"),
+            sys.executable,
+        ):
+            png = extract_icon_png(candidate)
+            if not png:
+                continue
+            try:
+                photo = tk.PhotoImage(
+                    data=base64.b64encode(png).decode("ascii")
+                )
+                self.root.iconphoto(True, photo)
+                self._window_icon = photo
+                return
+            except Exception:
+                continue
+
+    # ------------------------------------------------------------------ layout
+    def _build_ui(self) -> None:
+        header = tk.Frame(self.root, bg=BG)
+        header.pack(fill="x", padx=22, pady=(16, 0))
+
+        top = tk.Frame(header, bg=BG)
+        top.pack(fill="x")
+        logo = os.path.join(ASSETS_DIR, "logo-36.png")
+        if os.path.isfile(logo):
+            try:
+                self._logo_photo = tk.PhotoImage(file=logo)
+                tk.Label(top, image=self._logo_photo, bg=BG).pack(
+                    side="left", padx=(0, 11)
+                )
+            except tk.TclError:
+                self._logo_photo = None
+        tk.Label(
+            top,
+            text="OpenWinMixer",
+            bg=BG,
+            fg=TEXT,
+            font=("Segoe UI Semibold", 19),
+        ).pack(side="left")
+
+        tabs = tk.Frame(top, bg=BG)
+        tabs.pack(side="left", padx=(18, 0))
+        self.render_tab = PillButton(
+            tabs,
+            "Sorties",
+            lambda: self.switch_flow(FLOW_RENDER),
+            bg=BG,
+            fill="#20232b",
+            hover="#2c313d",
+            fg=TEXT,
+            height=30,
+            padx=14,
+            active_fill="#2f6df6",
+        )
+        self.render_tab.pack(side="left", padx=(0, 6))
+        self.capture_tab = PillButton(
+            tabs,
+            "Entrées",
+            lambda: self.switch_flow(FLOW_CAPTURE),
+            bg=BG,
+            fill="#20232b",
+            hover="#2c313d",
+            fg=TEXT,
+            height=30,
+            padx=14,
+            active_fill="#2f6df6",
+        )
+        self.capture_tab.pack(side="left")
+
+        self.add_button = PillButton(
+            top,
+            "+  Ajouter une application",
+            self.open_add_dialog,
+            bg=BG,
+            fill="#2f6df6",
+            hover="#4a80ff",
+            fg="#ffffff",
+            height=34,
+            padx=18,
+        )
+        self.add_button.pack(side="right")
+        self.subtitle = tk.Label(
+            header,
+            text="Toutes les applications qui font du son, sur toutes vos sorties audio",
+            bg=BG,
+            fg=MUTED,
+            font=("Segoe UI", 9),
+        )
+        self.subtitle.pack(anchor="w", pady=(1, 14))
+
+        controls = tk.Frame(header, bg=BG)
+        controls.pack(fill="x")
+        self.device_label = tk.Label(
+            controls, text="Sortie", bg=BG, fg=MUTED, font=("Segoe UI", 9)
+        )
+        self.device_label.pack(side="left", padx=(0, 8))
+        self.device_var = tk.StringVar()
+        self.device_combo = ttk.Combobox(
+            controls,
+            textvariable=self.device_var,
+            state="readonly",
+            style="Mixer.TCombobox",
+            width=32,
+        )
+        self.device_combo.pack(side="left")
+        self.device_combo.bind(
+            "<<ComboboxSelected>>", self._on_device_change
+        )
+
+        PillButton(
+            controls,
+            "Actualiser",
+            self.refresh,
+            bg=BG,
+            fill=PANEL,
+            hover="#2c313d",
+            fg=TEXT,
+        ).pack(side="right")
+
+        self.master_mute = IconButton(
+            controls, "mute", self._toggle_master_mute, bg=BG
+        )
+        self.master_mute.pack(side="right", padx=(6, 10))
+        self.master_pct = tk.Label(
+            controls,
+            text="—",
+            bg=BG,
+            fg=TEXT,
+            font=("Segoe UI Semibold", 10),
+            width=5,
+            anchor="e",
+        )
+        self.master_pct.pack(side="right")
+        self.master_slider = Slider(
+            controls,
+            value=1.0,
+            width=140,
+            bg=BG,
+            on_change=self._master_volume,
+            on_release=lambda _value: self._save_config(),
+        )
+        self.master_slider.pack(side="right", padx=(8, 4))
+        tk.Label(
+            controls, text="Général", bg=BG, fg=MUTED, font=("Segoe UI", 9)
+        ).pack(side="right", padx=(14, 0))
+
+        tk.Frame(self.root, bg="#23262e", height=1).pack(
+            fill="x", padx=22, pady=(14, 0)
+        )
+
+        list_header = tk.Frame(self.root, bg=BG)
+        list_header.pack(fill="x", padx=20, pady=(12, 6))
+        self.section_label = tk.Label(
+            list_header,
+            text="APPLICATIONS",
+            bg=BG,
+            fg=MUTED,
+            font=("Segoe UI Semibold", 8),
+        )
+        self.section_label.pack(side="left")
+        self.hint_label = tk.Label(
+            list_header,
+            text="Épinglez une app pour la garder même sans son",
+            bg=BG,
+            fg=DIM,
+            font=("Segoe UI", 8),
+        )
+        self.hint_label.pack(side="right")
+
+        status = tk.Frame(self.root, bg=BG)
+        status.pack(side="bottom", fill="x", padx=22, pady=(0, 9))
+        tk.Frame(self.root, bg="#23262e", height=1).pack(
+            side="bottom", fill="x", padx=22
+        )
+        self.status_left = tk.Label(
+            status,
+            text="",
+            bg=BG,
+            fg=MUTED,
+            font=("Segoe UI", 8),
+            anchor="w",
+        )
+        self.status_left.pack(side="left")
+        self.status_right = tk.Label(
+            status,
+            text="",
+            bg=BG,
+            fg=DIM,
+            font=("Segoe UI", 8),
+            anchor="e",
+        )
+        self.status_right.pack(side="right")
+
+        self.list = ScrollFrame(self.root, BG)
+        self.list.pack(fill="both", expand=True, padx=8, pady=(0, 2))
+
+        self.empty = tk.Frame(self.list.inner, bg=BG)
+        box = tk.Frame(self.empty, bg=BG)
+        box.pack(pady=42)
+        self.empty_title = tk.Label(
+            box,
+            text="Aucune application audio détectée",
+            bg=BG,
+            fg=TEXT,
+            font=("Segoe UI Semibold", 13),
+        )
+        self.empty_title.pack()
+        self.empty_text = tk.Label(
+            box,
+            text=(
+                "Lancez de la musique ou une conversation, ou épinglez une "
+                "application ouverte pour la garder dans la table."
+            ),
+            bg=BG,
+            fg=MUTED,
+            font=("Segoe UI", 9),
+            wraplength=520,
+            justify="center",
+        )
+        self.empty_text.pack(pady=(6, 16))
+        self.empty_add = PillButton(
+            box,
+            "+  Ajouter une application",
+            self.open_add_dialog,
+            bg=BG,
+            fill="#2f6df6",
+            hover="#4a80ff",
+            fg="#ffffff",
+            height=34,
+            padx=18,
+        )
+        self.empty_add.pack()
+        self._bind_wheel_tree(self.empty)
+
+    # ------------------------------------------------------------------ modes
+    def switch_flow(self, flow: str) -> None:
+        if flow == self.flow:
+            return
+        self.filters[self.flow] = self.device_filter
+        self.flow = flow
+        self.device_filter = self.filters.get(flow) or ALL_DEVICES
+        self._device_labels = []
+        self._signature = None
+        self._error = ""
+        self._apply_mode()
+        self.refresh()
+        self.list.canvas.yview_moveto(0.0)
+
+    def _apply_mode(self) -> None:
+        render = self.flow == FLOW_RENDER
+        self.render_tab.set_active(render)
+        self.capture_tab.set_active(not render)
+        self.subtitle.configure(
+            text=(
+                "Toutes les applications qui font du son, sur toutes vos sorties audio"
+                if render
+                else "Micros et applications qui captent le son, avec leur volume"
+            )
+        )
+        self.device_label.configure(text="Sortie" if render else "Entrée")
+        self.hint_label.configure(
+            text=(
+                "Épinglez une app pour la garder même sans son"
+                if render
+                else "Applis qui utilisent une entrée audio"
+            )
+        )
+        if render:
+            if not self.add_button.winfo_manager():
+                self.add_button.pack(side="right")
+            if not self.empty_add.winfo_manager():
+                self.empty_add.pack()
+        else:
+            self.add_button.pack_forget()
+            self.empty_add.pack_forget()
+
+    # ------------------------------------------------------------------ refresh
+    def refresh(self) -> None:
+        if self._refreshing:
+            return
+        self._refreshing = True
+        try:
+            self.backend.refresh(self.device_filter, self.flow)
+            self._error = self.backend.last_error
+        except Exception as exc:
+            self._error = f"Erreur audio : {exc}"
+        finally:
+            self._refreshing = False
+        self._sync_devices()
+        self._sync_rows()
+        self._update_master()
+        self._update_status()
+
+    def _sync_devices(self) -> None:
+        all_label = (
+            "Toutes les sorties"
+            if self.flow == FLOW_RENDER
+            else "Toutes les entrées"
+        )
+        labels = [all_label] + [
+            device.FriendlyName for device in self.backend.devices
+        ]
+        if labels != self._device_labels:
+            self._device_labels = labels
+            self.device_combo["values"] = labels
+        ids = [device.id for device in self.backend.devices]
+        if self.device_filter != ALL_DEVICES and self.device_filter not in ids:
+            self.device_filter = ALL_DEVICES
+        index = (
+            0
+            if self.device_filter == ALL_DEVICES
+            else ids.index(self.device_filter) + 1
+        )
+        self.device_combo.current(index)
+
+    def _sync_rows(self) -> None:
+        channels = self.backend.channels()
+        channels.sort(
+            key=lambda channel: (
+                0 if channel.pinned else 1,
+                channel.name.casefold(),
+            )
+        )
+        signature = (
+            self.flow,
+            tuple(
+                (
+                    channel.key,
+                    channel.has_session,
+                    channel.active,
+                    channel.pinned,
+                    channel.muted,
+                    channel.session_count,
+                )
+                for channel in channels
+            ),
+        )
+        show_device = self.device_filter == ALL_DEVICES
+        allow_pin = self.flow == FLOW_RENDER
+        if signature != self._signature:
+            self._rebuild(channels, show_device, allow_pin)
+            self._signature = signature
+        else:
+            for channel in channels:
+                row = self.rows.get(channel.key)
+                if row is not None:
+                    row.update_channel(channel, show_device, allow_pin)
+        self.section_label.configure(
+            text=f"APPLICATIONS  ·  {len(channels)}"
+        )
+        self._update_empty(bool(channels))
+
+    def _rebuild(
+        self, channels: list[Channel], show_device: bool, allow_pin: bool
+    ) -> None:
+        fraction = self.list.canvas.yview()[0]
+        for row in self.rows.values():
+            row.destroy()
+        self.rows.clear()
+        for channel in channels:
+            photo = None if channel.is_system else self._icon_for(channel)
+            row = ChannelRow(
+                self.list.inner,
+                channel.key,
+                photo,
+                self._volume_changed,
+                self._volume_committed,
+                self._mute_toggled,
+                self._pin_toggled,
+            )
+            row.update_channel(channel, show_device, allow_pin)
+            row.pack(fill="x", padx=14, pady=(0, 6))
+            row.bind_wheel(self._wheel)
+            self.rows[channel.key] = row
+        self.list.inner.update_idletasks()
+        self.list.canvas.configure(
+            scrollregion=self.list.canvas.bbox("all")
+        )
+        self.list.canvas.yview_moveto(fraction)
+
+    def _update_empty(self, has_channels: bool) -> None:
+        if has_channels:
+            self.empty.pack_forget()
+            return
+        if self.flow == FLOW_CAPTURE:
+            if self.backend.devices:
+                title = "Aucune application n'utilise le micro"
+                body = (
+                    "Lance un appel, Discord ou un enregistrement : les "
+                    "applications qui captent le son apparaîtront ici avec "
+                    "leur propre volume."
+                )
+            else:
+                title = "Aucune entrée audio détectée"
+                body = (
+                    "Branchez un micro ou une interface audio, puis relancez "
+                    "OpenWinMixer."
+                )
+        else:
+            title = "Aucune application audio détectée"
+            body = (
+                "Lancez de la musique ou une conversation, ou épinglez une "
+                "application ouverte pour la garder dans la table."
+            )
+        self.empty_title.configure(text=title)
+        self.empty_text.configure(text=body)
+        if not self.empty.winfo_ismapped():
+            self.empty.pack(fill="both", expand=True)
+
+    def _icon_for(self, channel: Channel):
+        name = channel.name or ""
+        exe = channel.exe or ""
+        if not name and not exe:
+            return None
+        key = f"{name.casefold()}|{exe.casefold()}"
+        if key in self.icons:
+            return self.icons[key]
+        photo = None
+        png = bundled_icon_png(name) or extract_icon_png(exe)
+        if png:
+            try:
+                photo = tk.PhotoImage(
+                    data=base64.b64encode(png).decode("ascii")
+                )
+                if photo.width() > 40:
+                    factor = max(1, round(photo.width() / 34))
+                    photo = photo.subsample(factor, factor)
+            except Exception:
+                photo = None
+        self.icons[key] = photo
+        return photo
+
+    def _update_status(self) -> None:
+        if self._error:
+            self.status_left.configure(text=self._error, fg=RED)
+        else:
+            apps = len(self.rows)
+            sessions = self.backend.session_count
+            active = self.backend.active_session_count
+            self.status_left.configure(
+                text=(
+                    f"{apps} applications  ·  {sessions} sessions audio  ·  "
+                    f"{active} en lecture"
+                ),
+                fg=MUTED,
+            )
+        if self.device_filter == ALL_DEVICES:
+            text = (
+                "Toutes les sorties"
+                if self.flow == FLOW_RENDER
+                else "Toutes les entrées"
+            )
+        else:
+            name = next(
+                (
+                    device.FriendlyName
+                    for device in self.backend.devices
+                    if device.id == self.device_filter
+                ),
+                "",
+            )
+            prefix = "Sortie" if self.flow == FLOW_RENDER else "Entrée"
+            text = f"{prefix} : {name}" if name else f"{prefix} inconnue"
+        self.status_right.configure(text=text)
+
+    # ------------------------------------------------------------------ actions
+    def _on_device_change(self, _event=None) -> None:
+        index = self.device_combo.current()
+        ids = [device.id for device in self.backend.devices]
+        if index <= 0:
+            self.device_filter = ALL_DEVICES
+        else:
+            self.device_filter = ids[index - 1]
+        self.filters[self.flow] = self.device_filter
+        if self.flow == FLOW_RENDER:
+            self.config.device_id = self.device_filter
+        else:
+            self.config.capture_device_id = self.device_filter
+        self.config.save()
+        self.refresh()
+
+    def _volume_changed(self, key: str, value: float) -> None:
+        self.backend.set_volume(key, value)
+        self._schedule_save()
+
+    def _volume_committed(self, _key: str, _value: float) -> None:
+        self.config.save()
+
+    def _mute_toggled(self, key: str, muted: bool) -> None:
+        self.backend.set_mute(key, muted)
+        self.config.save()
+
+    def _pin_toggled(self, key: str) -> None:
+        if key in self.config.pinned:
+            self.config.unpin(key)
+        else:
+            channel = self.backend.get_channel(key)
+            if channel is None:
+                return
+            self.config.pin(
+                key,
+                channel.name,
+                channel.exe,
+                channel.volume,
+                channel.muted,
+            )
+        self.config.save()
+        self.refresh()
+
+    def pin_app(self, exe: str, name: str) -> None:
+        key = exe.lower()
+        channel = self.backend.get_channel(key)
+        volume = channel.volume if channel is not None else 1.0
+        muted = channel.muted if channel is not None else False
+        self.config.pin(key, name, exe, volume, muted)
+        self.config.save()
+        self.refresh()
+        self.root.after(30, lambda: self.list.canvas.yview_moveto(0.0))
+
+    def open_add_dialog(self) -> None:
+        AddAppDialog(self)
+
+    def _update_master(self) -> None:
+        if self.device_filter == ALL_DEVICES:
+            self.master_slider.set_enabled(False)
+            self.master_mute.set_enabled(False)
+            self.master_pct.configure(text="—")
+            self.master_mute.set_active(False)
+            return
+        state = self.backend.master(self.device_filter)
+        if state is None:
+            self.master_slider.set_enabled(False)
+            self.master_mute.set_enabled(False)
+            self.master_pct.configure(text="—")
+            return
+        volume, muted = state
+        self.master_slider.set_enabled(True)
+        self.master_mute.set_enabled(True)
+        if not self.master_slider.dragging:
+            self.master_slider.set_value(volume)
+        self.master_pct.configure(text=f"{int(round(volume * 100))} %")
+        self.master_mute.set_active(muted)
+
+    def _master_volume(self, value: float) -> None:
+        if self.device_filter == ALL_DEVICES:
+            return
+        self.backend.set_master(self.device_filter, volume=value)
+        self.master_pct.configure(text=f"{int(round(value * 100))} %")
+
+    def _toggle_master_mute(self) -> None:
+        if self.device_filter == ALL_DEVICES:
+            return
+        state = self.backend.master(self.device_filter)
+        if state is None:
+            return
+        muted = state[1]
+        self.backend.set_master(self.device_filter, muted=not muted)
+        self.master_mute.set_active(not muted)
+
+    # ------------------------------------------------------------------ loops
+    def _meter_tick(self) -> None:
+        if self.root.state() != "withdrawn":
+            for key, row in self.rows.items():
+                try:
+                    row.set_peak(self.backend.peak(key))
+                except Exception:
+                    pass
+        self._meter_job = self.root.after(90, self._meter_tick)
+
+    def _auto_refresh(self) -> None:
+        self.refresh()
+        self._refresh_job = self.root.after(1800, self._auto_refresh)
+
+    def _wheel(self, event) -> None:
+        steps = -3 if event.delta > 0 else 3
+        self.list.canvas.yview_scroll(steps, "units")
+
+    def _bind_wheel_tree(self, widget) -> None:
+        widget.bind("<MouseWheel>", self._wheel, add="+")
+        for child in widget.winfo_children():
+            self._bind_wheel_tree(child)
+
+    def _schedule_save(self) -> None:
+        if self._save_job is not None:
+            self.root.after_cancel(self._save_job)
+        self._save_job = self.root.after(600, self._save_config)
+
+    def _save_config(self) -> None:
+        self._save_job = None
+        self.config.save()
+
+    def _on_tk_error(self, exc_type, exc_value, tb) -> None:
+        log_exception(exc_type, exc_value, tb)
+        self._error = "Erreur interne (journal : %LOCALAPPDATA%\\OpenWinMixer)"
+        self._update_status()
+
+    def hide_to_tray(self) -> None:
+        """Ferme la fenêtre mais laisse l'application active dans le tray."""
+        if self.tray is None or not self.tray.available:
+            self._on_close()
+            return
+        for child in self.root.winfo_children():
+            if isinstance(child, tk.Toplevel):
+                try:
+                    child.destroy()
+                except tk.TclError:
+                    pass
+        self._save_config()
+        self.root.withdraw()
+        self.tray.notify(
+            "OpenWinMixer",
+            "Toujours actif dans la zone de notification. "
+            "Clic droit sur l'icône pour quitter.",
+        )
+
+    def restore_from_tray(self) -> None:
+        self.root.deiconify()
+        self.root.state("normal")
+        self.root.lift()
+        try:
+            self.root.focus_force()
+            self.root.attributes("-topmost", True)
+            self.root.after(
+                220, lambda: self.root.attributes("-topmost", False)
+            )
+        except tk.TclError:
+            pass
+
+    def quit_app(self) -> None:
+        self._on_close()
+
+    def _on_close(self) -> None:
+        for job in (self._save_job, self._meter_job, self._refresh_job):
+            if job is not None:
+                try:
+                    self.root.after_cancel(job)
+                except Exception:
+                    pass
+        self._save_job = self._meter_job = self._refresh_job = None
+        self.config.save()
+        if self.tray is not None:
+            self.tray.destroy()
+            self.tray = None
+        self.root.destroy()
+        free_app_icons(self._window_icons)
+
+
+def run() -> None:
+    set_app_user_model_id()
+    root = tk.Tk()
+    MixerApp(root)
+    root.mainloop()

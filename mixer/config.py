@@ -1,0 +1,107 @@
+"""Persistance légère des préférences OpenWinMixer."""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from pathlib import Path
+
+
+def app_data_dir() -> Path:
+    override = os.environ.get("OPENWINMIXER_CONFIG")
+    if override:
+        return Path(override).expanduser().parent
+    base = os.environ.get("APPDATA") or str(Path.home())
+    return Path(base) / "OpenWinMixer"
+
+
+def default_config_path() -> Path:
+    override = os.environ.get("OPENWINMIXER_CONFIG")
+    if override:
+        return Path(override).expanduser()
+    return app_data_dir() / "config.json"
+
+
+def log_path() -> Path:
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or str(Path.home())
+    return Path(base) / "OpenWinMixer" / "openwinmixer.log"
+
+
+class Config:
+    """Réglages : sortie choisie + applications épinglées avec leur volume."""
+
+    def __init__(self, path: str | Path | None = None) -> None:
+        self.path = Path(path) if path else default_config_path()
+        self.device_id: str | None = None
+        self.capture_device_id: str | None = None
+        self.pinned: dict[str, dict] = {}
+        self.load()
+
+    def load(self) -> None:
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        if not isinstance(raw, dict):
+            return
+        device = raw.get("device_id")
+        self.device_id = device if isinstance(device, str) and device else None
+        capture = raw.get("capture_device_id")
+        self.capture_device_id = (
+            capture if isinstance(capture, str) and capture else None
+        )
+        pinned = raw.get("pinned")
+        if not isinstance(pinned, dict):
+            return
+        clean: dict[str, dict] = {}
+        for key, entry in pinned.items():
+            if not isinstance(entry, dict):
+                continue
+            try:
+                volume = float(entry.get("volume", 1.0))
+            except (TypeError, ValueError):
+                volume = 1.0
+            clean[str(key)] = {
+                "name": str(entry.get("name") or key),
+                "exe": str(entry.get("exe") or ""),
+                "volume": max(0.0, min(1.0, volume)),
+                "muted": bool(entry.get("muted", False)),
+            }
+        self.pinned = clean
+
+    def save(self) -> None:
+        data = {
+            "version": 1,
+            "device_id": self.device_id,
+            "capture_device_id": self.capture_device_id,
+            "pinned": self.pinned,
+        }
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            handle, temporary = tempfile.mkstemp(
+                dir=str(self.path.parent), prefix=".config-", suffix=".tmp"
+            )
+            with os.fdopen(handle, "w", encoding="utf-8") as stream:
+                json.dump(data, stream, ensure_ascii=False, indent=2)
+            os.replace(temporary, self.path)
+        except Exception:
+            pass
+
+    def pin(
+        self,
+        key: str,
+        name: str,
+        exe: str,
+        volume: float = 1.0,
+        muted: bool = False,
+    ) -> None:
+        self.pinned[key] = {
+            "name": name,
+            "exe": exe,
+            "volume": max(0.0, min(1.0, float(volume))),
+            "muted": bool(muted),
+        }
+
+    def unpin(self, key: str) -> None:
+        self.pinned.pop(key, None)

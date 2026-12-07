@@ -1,0 +1,290 @@
+<p align="center">
+  <img src="assets/logo.png" width="150" alt="Logo OpenWinMixer">
+</p>
+
+<h1 align="center">OpenWinMixer</h1>
+
+<p align="center">
+  Table de mixage Windows par application · Per-application Windows volume mixer
+</p>
+
+<p align="center">
+  <b>Français</b> · <a href="#english">English</a>
+</p>
+
+---
+
+## Français
+
+Table de mixage Windows **par application** : un curseur et un bouton muet pour
+chaque programme qui fait du son, sur **toutes** les sorties audio de la
+machine, y compris les applications que le mélangeur de Windows n'affiche pas.
+Les **entrées audio** (micros, interfaces) ont leur propre mode : gain général,
+mute et volume par application qui capte le son.
+
+OpenWinMixer est une application de bureau en Python, sans compte, sans cloud et
+sans publicité. Aucune donnée ne quitte la machine.
+
+### Pourquoi certaines applications manquent dans Windows
+
+Le mélangeur de Windows n'affiche que les applications qui possèdent une
+**session audio active**. C'est pour cela que Discord, Reddit ou une application
+juste lancée n'apparaît pas : tant qu'aucun son n'est joué, il n'y a rien à
+régler. De plus :
+
+- **Reddit installé en application (PWA)** utilise le moteur de Microsoft Edge :
+  Windows le compte donc comme « Microsoft Edge », pas comme « Reddit ».
+- Un onglet ou une PWA d'un même navigateur partage souvent une seule session
+  audio : Windows ne permet pas de la séparer onglet par onglet.
+
+OpenWinMixer contourne le premier problème : il affiche **toutes** les sessions
+audio de **toutes les sorties** (même inactives), et permet d'**épingler** une
+application ouverte pour la garder dans la table, avec son volume, avant même
+qu'elle ne joue le moindre son.
+
+### Prérequis et lancement
+
+Prérequis : Windows 10/11 et Python 3.10 ou plus récent.
+
+1. Double-clique sur **`OpenWinMixer.cmd`**.
+2. Au premier lancement, `setup.cmd` crée l'environnement `.venv` et installe
+   `pycaw` et `comtypes` (connexion Internet nécessaire une seule fois).
+
+En ligne de commande :
+
+```bat
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe openwinmixer.py
+```
+
+L'interface est actuellement en **français**.
+
+### Utilisation
+
+- **Sorties / Entrées** : bascule entre la table de mixage des sorties audio et
+  celle des entrées (micros, interfaces, casques).
+- **Sortie** (ou **Entrée**) : choisit le périphérique affiché, ou « Toutes les
+  sorties » / « Toutes les entrées » pour mélanger les applications de tous les
+  périphériques.
+- **Curseur d'une application** : règle son volume en direct (0 à 100 %).
+- **VU-mètre** sous chaque curseur : niveau réel du flux (vert → ambre → rouge).
+- **Icône haut-parleur** : coupe / rétablit le son de l'application.
+- **Icône marque-page** : épingle l'application. Elle reste affichée même sans
+  session audio et retrouve son volume dès qu'elle en ouvre une. Clique à
+  nouveau pour la retirer.
+- **+ Ajouter une application** : liste les applications ouvertes (Discord,
+  Reddit, etc.) et permet de les épingler. Les fenêtres d'un navigateur
+  apparaissent sous le nom de la page (par exemple « Reddit »), avec le nom du
+  navigateur à côté : la tranche règle alors l'audio de ce navigateur, car
+  Windows ne permet pas de séparer ses onglets.
+- **Général** : volume principal de la sortie — ou gain du micro — sélectionné
+  (désactivé quand « Toutes les sorties/entrées » est choisi, car il n'y a alors
+  pas un périphérique unique à régler).
+- **Mode Entrées** : chaque application qui utilise le micro apparaît avec son
+  propre curseur, son mute et son VU-mètre. Les applications sans session de
+  capture n'apparaissent pas (elles n'ont pas encore ouvert le micro).
+- **Actualiser** : relit immédiatement les sessions (sinon rafraîchissement
+  automatique toutes les 1,8 s).
+
+Les applications terminées disparaissent d'elles-mêmes ; les applications
+épinglées restent en « en attente d'audio ».
+
+### Icône, barre des tâches et zone de notification
+
+Le logo `assets/logo.ico` sert d'icône à la fenêtre, à la barre des tâches et à
+la zone de notification. L'application possède son propre identifiant Windows
+(`OpenWinMixer.Desktop`), pour que la barre des tâches n'affiche pas l'icône de
+Python.
+
+Si une ancienne icône Python reste épinglée dans la barre des tâches, dépingle
+cet ancien raccourci puis relance `OpenWinMixer.cmd` : le bouton de
+l'application en cours d'exécution utilise le logo, et tu peux l'épingler à
+nouveau.
+
+Fermer la fenêtre avec la croix **ne quitte pas** OpenWinMixer : l'application
+continue de tourner et son icône reste dans la zone de notification (en bas à
+droite, éventuellement dans le tiroir `^`).
+
+- **Clic** (ou double-clic) sur l'icône : rouvre la fenêtre.
+- **Clic droit** sur l'icône : menu **Ouvrir OpenWinMixer** / **Quitter
+  OpenWinMixer**.
+- Le bouton réduire classique envoie la fenêtre dans la barre des tâches ; la
+  fermeture, elle, la masque dans la zone de notification.
+- La configuration est enregistrée lors de la fermeture et lors de la sortie
+  par le menu Quitter.
+
+### Fichiers de configuration
+
+- Préférences, sortie/entrée choisies et applications épinglées :
+  `%APPDATA%\OpenWinMixer\config.json`
+- Journal en cas d'erreur :
+  `%LOCALAPPDATA%\OpenWinMixer\openwinmixer.log`
+
+Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
+
+### Limites connues
+
+- **Onglets et PWA d'un même navigateur** : ils partagent la session audio du
+  navigateur ; Windows ne permet pas de leur donner des volumes séparés. Pour
+  retrouver Reddit dans la table, clique sur **+ Ajouter une application**,
+  choisis la ligne **Reddit · Microsoft Edge** puis **Épingler** : la tranche
+  « Reddit » règle l'audio de la fenêtre Reddit (et des autres onglets Edge,
+  puisqu'ils partagent le même son).
+- **Routage vers une autre sortie** : OpenWinMixer règle les volumes, il ne
+  déplace pas le son d'une application vers un autre périphérique.
+- **Applications élevées (administrateur)** : leur volume reste réglable, mais
+  leur nom peut apparaître comme « Processus N » si Windows refuse de lire le
+  chemin de l'exécutable.
+- Les volumes des applications **non épinglées** ne sont pas mémorisés par
+  OpenWinMixer (Windows gère déjà les siens) ; épingle-les pour les conserver.
+
+### Technique
+
+- Python 3.10+ et Tkinter pour l'interface.
+- Accès direct à **Core Audio / WASAPI** avec `pycaw` et `comtypes` :
+  `IAudioSessionControl2`, `ISimpleAudioVolume`, `IAudioMeterInformation` et
+  les endpoints de lecture/capture.
+- Regroupement des sessions par exécutable ; les fenêtres de navigateur sont
+  nommées par titre pour le sélecteur (Reddit, etc.).
+- Icône de notification native via `Shell_NotifyIconW`, sans dépendance
+  supplémentaire.
+- Aucun accès réseau au runtime.
+
+### Auteur
+
+[Verolelb](https://github.com/Verolelb)
+
+---
+
+## English
+
+A **per-application** Windows volume mixer: one slider and one mute button for
+every program that plays sound, across **all** the machine's audio outputs,
+including apps that the Windows mixer does not show. **Audio inputs**
+(microphones, interfaces) have their own mode: master gain, mute and per-app
+volume for apps that capture sound.
+
+OpenWinMixer is a Python desktop app with no account, no cloud and no ads. No
+data leaves the machine.
+
+> The user interface is currently in **French**. The code and this documentation
+> are bilingual.
+
+### Why some apps are missing from Windows
+
+The Windows mixer only lists applications that own an **active audio session**.
+That is why Discord, Reddit or a freshly launched app may be missing: until it
+plays a sound, there is nothing to adjust. In addition:
+
+- **Reddit installed as an app (PWA)** runs on the Microsoft Edge engine, so
+  Windows reports it as “Microsoft Edge”, not “Reddit”.
+- Tabs or PWAs of the same browser often share a single audio session: Windows
+  cannot split it tab by tab.
+
+OpenWinMixer works around the first problem: it lists **every** audio session on
+**every** output (even inactive ones), and lets you **pin** a running app so it
+stays in the mixer with its volume, before it plays a single sound.
+
+### Requirements and launch
+
+Requirements: Windows 10/11 and Python 3.10 or newer.
+
+1. Double-click **`OpenWinMixer.cmd`**.
+2. On first launch, `setup.cmd` creates the `.venv` environment and installs
+   `pycaw` and `comtypes` (an Internet connection is needed once).
+
+From a terminal:
+
+```bat
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe openwinmixer.py
+```
+
+### Usage
+
+- **Outputs / Inputs**: switch between the playback mixer and the recording
+  mixer (microphones, interfaces, headsets).
+- **Output** (or **Input**): choose the displayed device, or “All outputs” /
+  “All inputs” to mix apps across every device.
+- **App slider**: adjusts its volume live (0 to 100%).
+- **VU meter** below each slider: real stream level (green → amber → red).
+- **Speaker icon**: mutes / unmutes the app.
+- **Bookmark icon**: pins the app. It stays visible even without an audio
+  session and gets its volume back as soon as it opens one. Click again to
+  unpin.
+- **+ Add an application**: lists running apps (Discord, Reddit, etc.) so you
+  can pin them. Browser windows appear under the page title (for example
+  “Reddit”), with the browser name next to it: the slider then controls that
+  browser's audio, because Windows cannot split its tabs.
+- **Master**: main volume of the selected output — or microphone gain —
+  disabled when “All outputs/inputs” is selected, since there is no single
+  device to adjust.
+- **Inputs mode**: every app using the microphone appears with its own slider,
+  mute and VU meter. Apps without a capture session are not listed (they have
+  not opened the microphone yet).
+- **Refresh**: re-reads sessions immediately (otherwise it refreshes
+  automatically every 1.8 s).
+
+Closed apps disappear on their own; pinned apps remain as “waiting for audio”.
+
+### Icon, taskbar and notification area
+
+The `assets/logo.ico` logo is used for the window, the taskbar and the
+notification area. The app has its own Windows AppUserModelID
+(`OpenWinMixer.Desktop`), so the taskbar does not show the Python icon.
+
+If an old Python icon remains pinned to the taskbar, unpin that old shortcut and
+relaunch `OpenWinMixer.cmd`: the running app's button now uses the logo, and you
+can pin it again.
+
+Closing the window with the X **does not quit** OpenWinMixer: the app keeps
+running and its icon stays in the notification area (bottom right, possibly in
+the `^` overflow).
+
+- **Click** (or double-click) the icon: reopen the window.
+- **Right-click** the icon: **Open OpenWinMixer** / **Quit OpenWinMixer** menu.
+- The regular minimize button sends the window to the taskbar; closing hides it
+  in the notification area.
+- Configuration is saved when closing and when quitting from the menu.
+
+### Configuration files
+
+- Preferences, selected output/input and pinned apps:
+  `%APPDATA%\OpenWinMixer\config.json`
+- Error log:
+  `%LOCALAPPDATA%\OpenWinMixer\openwinmixer.log`
+
+These files stay on the computer and are not versioned.
+
+### Known limitations
+
+- **Tabs and PWAs of the same browser**: they share the browser's audio session;
+  Windows does not allow separate volumes. To get Reddit into the mixer, click
+  **+ Add an application**, choose the **Reddit · Microsoft Edge** row and click
+  **Pin**: the “Reddit” strip controls the Reddit window's audio (and other Edge
+  tabs, since they share the same sound).
+- **Routing to another output**: OpenWinMixer adjusts volumes; it does not move
+  an app's sound to another device.
+- **Elevated apps (administrator)**: their volume can still be adjusted, but
+  their name may appear as “Process N” if Windows refuses to read the executable
+  path.
+- Volumes of **unpinned** apps are not remembered by OpenWinMixer (Windows
+  already manages its own); pin them to keep their volume.
+
+### Technical notes
+
+- Python 3.10+ and Tkinter for the UI.
+- Direct **Core Audio / WASAPI** access through `pycaw` and `comtypes`:
+  `IAudioSessionControl2`, `ISimpleAudioVolume`, `IAudioMeterInformation` and
+  render/capture endpoints.
+- Sessions are grouped by executable; browser windows are named by title for
+  the picker (Reddit, etc.).
+- Native notification icon through `Shell_NotifyIconW`, with no extra
+  dependency.
+- No network access at runtime.
+
+### Author
+
+[Verolelb](https://github.com/Verolelb)
