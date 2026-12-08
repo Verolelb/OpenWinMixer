@@ -17,6 +17,9 @@ venv/
 config.json
 openwinmixer.log
 
+# Raccourcis Windows locaux
+*.lnk
+
 # Build artifacts
 build/
 dist/
