@@ -90,6 +90,7 @@ class ChannelRow(tk.Frame):
         on_volume_commit,
         on_mute,
         on_pin,
+        on_route,
     ) -> None:
         super().__init__(
             master,
@@ -104,6 +105,8 @@ class ChannelRow(tk.Frame):
         self._on_volume_commit = on_volume_commit
         self._on_mute = on_mute
         self._on_pin = on_pin
+        self._on_route = on_route
+        self._route_shown = False
         self._volume = 1.0
         self._muted = False
         self._system = False
@@ -135,6 +138,29 @@ class ChannelRow(tk.Frame):
             width=40,
         )
         self.sub.pack(anchor="w", pady=(2, 0))
+
+        self.route_btn = tk.Label(
+            self.text,
+            text="",
+            bg="#20242e",
+            fg=MUTED,
+            font=("Segoe UI", 8),
+            padx=8,
+            pady=2,
+            cursor="hand2",
+            anchor="w",
+        )
+        self.route_btn.bind(
+            "<Button-1>", lambda _event: self._on_route(self.key)
+        )
+        self.route_btn.bind(
+            "<Enter>",
+            lambda _event: self.route_btn.configure(bg="#2b3244", fg=TEXT),
+        )
+        self.route_btn.bind(
+            "<Leave>",
+            lambda _event: self.route_btn.configure(bg="#20242e", fg=MUTED),
+        )
 
         self.controls = tk.Frame(self, bg=ROW)
         self.controls.grid(
@@ -169,11 +195,17 @@ class ChannelRow(tk.Frame):
 
     # ------------------------------------------------------------------ update
     def update_channel(
-        self, channel: Channel, show_device: bool, allow_pin: bool = True
+        self,
+        channel: Channel,
+        show_device: bool,
+        allow_pin: bool = True,
+        flow: str = FLOW_RENDER,
+        show_route: bool = True,
     ) -> None:
         self._system = channel.is_system
         self.name.configure(text=channel.name or "Application")
         self.sub.configure(text=self._subtitle(channel, show_device))
+        self._update_route(channel, flow, show_route)
 
         if channel.is_system:
             self.icon.set_speaker()
@@ -195,6 +227,23 @@ class ChannelRow(tk.Frame):
         self.mute_btn.set_active(channel.muted)
         self.pin_btn.set_active(channel.pinned and allow_pin)
         self.slider.set_enabled(channel.has_session or channel.pinned)
+
+    def _update_route(
+        self, channel: Channel, flow: str, show_route: bool
+    ) -> None:
+        if channel.is_system or not show_route:
+            if self._route_shown:
+                self.route_btn.pack_forget()
+                self._route_shown = False
+            return
+        prefix = "Entrée" if flow == FLOW_CAPTURE else "Sortie"
+        name = channel.route_device_name or "Par défaut"
+        self.route_btn.configure(
+            text=f"{prefix} · {short_device(name, 30)}   ▾"
+        )
+        if not self._route_shown:
+            self.route_btn.pack(anchor="w", pady=(6, 0))
+            self._route_shown = True
 
     def _subtitle(self, channel: Channel, show_device: bool) -> str:
         parts: list[str] = []
@@ -876,6 +925,8 @@ class MixerApp:
                     channel.pinned,
                     channel.muted,
                     channel.session_count,
+                    channel.route_device_id,
+                    channel.route_device_name,
                 )
                 for channel in channels
             ),
@@ -889,7 +940,13 @@ class MixerApp:
             for channel in channels:
                 row = self.rows.get(channel.key)
                 if row is not None:
-                    row.update_channel(channel, show_device, allow_pin)
+                    row.update_channel(
+                        channel,
+                        show_device,
+                        allow_pin,
+                        self.flow,
+                        self.backend.routing_available,
+                    )
         self.section_label.configure(
             text=f"APPLICATIONS  ·  {len(channels)}"
         )
@@ -912,8 +969,15 @@ class MixerApp:
                 self._volume_committed,
                 self._mute_toggled,
                 self._pin_toggled,
+                self._open_route_menu,
             )
-            row.update_channel(channel, show_device, allow_pin)
+            row.update_channel(
+                channel,
+                show_device,
+                allow_pin,
+                self.flow,
+                self.backend.routing_available,
+            )
             row.pack(fill="x", padx=14, pady=(0, 6))
             row.bind_wheel(self._wheel)
             self.rows[channel.key] = row
@@ -1051,6 +1115,58 @@ class MixerApp:
             )
         self.config.save()
         self.refresh()
+
+    def _open_route_menu(self, key: str) -> None:
+        row = self.rows.get(key)
+        channel = self.backend.get_channel(key)
+        current = channel.route_device_id if channel is not None else None
+        flow = self.flow
+        menu = tk.Menu(
+            self.root,
+            tearoff=0,
+            bg="#1c1f27",
+            fg=TEXT,
+            activebackground=ACCENT,
+            activeforeground="#ffffff",
+            bd=0,
+            font=("Segoe UI", 9),
+        )
+        menu.add_command(
+            label=("✓  " if current is None else "     ") + "Par défaut",
+            command=lambda: self._set_route(key, None, ""),
+        )
+        devices = list(self.backend.devices)
+        if devices:
+            menu.add_separator()
+        for device in devices:
+            mark = "✓  " if current == device.id else "     "
+            menu.add_command(
+                label=mark + device.FriendlyName,
+                command=lambda d=device: self._set_route(
+                    key, d.id, d.FriendlyName
+                ),
+            )
+        if row is not None:
+            x = row.route_btn.winfo_rootx()
+            y = row.route_btn.winfo_rooty() + row.route_btn.winfo_height() + 2
+        else:
+            x = self.root.winfo_rootx() + 220
+            y = self.root.winfo_rooty() + 240
+        try:
+            menu.tk_popup(x, y)
+        finally:
+            menu.grab_release()
+
+    def _set_route(
+        self, key: str, device_id: str | None, device_name: str = ""
+    ) -> None:
+        problem = self.backend.set_app_route(
+            key, self.flow, device_id, device_name
+        )
+        self.refresh()
+        if problem:
+            self._error = problem
+            self._update_status()
 
     def pin_app(self, exe: str, name: str) -> None:
         key = exe.lower()

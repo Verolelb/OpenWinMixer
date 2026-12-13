@@ -36,6 +36,7 @@ class Config:
         self.device_id: str | None = None
         self.capture_device_id: str | None = None
         self.pinned: dict[str, dict] = {}
+        self.routes: dict[str, dict[str, dict]] = {"render": {}, "capture": {}}
         self.load()
 
     def load(self) -> None:
@@ -51,6 +52,22 @@ class Config:
         self.capture_device_id = (
             capture if isinstance(capture, str) and capture else None
         )
+        routes = raw.get("routes")
+        if isinstance(routes, dict):
+            for flow in ("render", "capture"):
+                entries = routes.get(flow)
+                if not isinstance(entries, dict):
+                    continue
+                for key, entry in entries.items():
+                    if not isinstance(entry, dict):
+                        continue
+                    device_id = entry.get("device_id")
+                    if not isinstance(device_id, str) or not device_id:
+                        continue
+                    self.routes[flow][str(key)] = {
+                        "device_id": device_id,
+                        "name": str(entry.get("name") or ""),
+                    }
         pinned = raw.get("pinned")
         if not isinstance(pinned, dict):
             return
@@ -76,6 +93,7 @@ class Config:
             "device_id": self.device_id,
             "capture_device_id": self.capture_device_id,
             "pinned": self.pinned,
+            "routes": self.routes,
         }
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -105,3 +123,17 @@ class Config:
 
     def unpin(self, key: str) -> None:
         self.pinned.pop(key, None)
+
+    def route(self, flow: str, key: str) -> dict | None:
+        return self.routes.get(flow, {}).get(key)
+
+    def set_route(
+        self, flow: str, key: str, device_id: str, name: str = ""
+    ) -> None:
+        self.routes.setdefault(flow, {})[key] = {
+            "device_id": device_id,
+            "name": name,
+        }
+
+    def clear_route(self, flow: str, key: str) -> None:
+        self.routes.get(flow, {}).pop(key, None)

@@ -13,6 +13,7 @@ from pycaw.api.endpointvolume import IAudioMeterInformation
 from pycaw.constants import DEVICE_STATE, EDataFlow
 from pycaw.utils import AudioUtilities
 
+from . import routing
 from .config import Config
 from .wininfo import app_display_name, process_exe
 
@@ -69,6 +70,8 @@ class Channel:
     pinned: bool
     device_names: tuple[str, ...]
     pids: tuple[int, ...]
+    route_device_id: str | None = None
+    route_device_name: str = ""
 
     @property
     def has_session(self) -> bool:
@@ -99,10 +102,15 @@ class AudioBackend:
         self._channels: dict[str, Channel] = {}
         self._restored: set[tuple[str, int, str]] = set()
         self._name_cache: dict[str, str] = {}
+        self._route_cache: dict[tuple[str, str], tuple[float, str | None, str]] = {}
         try:
             comtypes.CoInitialize()
         except Exception:
             pass
+        try:
+            self.routing_available = routing.available()
+        except Exception:
+            self.routing_available = False
         self.scan_devices(FLOW_RENDER)
         self.scan_devices(FLOW_CAPTURE)
         self.last_error = ""
@@ -190,6 +198,90 @@ class AudioBackend:
                 endpoint.SetMute(bool(muted), None)
         except Exception:
             pass
+
+    # ------------------------------------------------------------------ routage par app
+    def device_name(self, flow: str, device_id: str | None) -> str:
+        if not device_id:
+            return ""
+        for device in self._devices.get(flow, []):
+            if device.id == device_id:
+                return getattr(device, "FriendlyName", "") or ""
+        for entry in self.config.routes.get(flow, {}).values():
+            if entry.get("device_id") == device_id:
+                return str(entry.get("name") or "")
+        return ""
+
+    def route_state(
+        self, key: str, flow: str | None = None
+    ) -> tuple[str | None, str]:
+        """Périphérique choisi pour cette application : (identifiant, nom)."""
+        flow = flow or self.flow
+        cached = self._route_cache.get((key, flow))
+        now = time.monotonic()
+        if cached is not None and now - cached[0] < 3.0:
+            return cached[1], cached[2]
+
+        device_id: str | None = None
+        pids = [handle.pid for handle in self._all_handles.get(key, []) if handle.pid]
+        if pids and self.routing_available:
+            try:
+                device_id = routing.get_endpoint(pids[0], flow)
+            except Exception:
+                device_id = None
+        elif not pids:
+            entry = self.config.route(flow, key)
+            if entry:
+                device_id = str(entry.get("device_id") or "") or None
+
+        name = self.device_name(flow, device_id)
+        if device_id and not name:
+            name = device_id
+        self._route_cache[(key, flow)] = (now, device_id, name)
+        return device_id, name
+
+    def set_app_route(
+        self,
+        key: str,
+        flow: str,
+        device_id: str | None,
+        device_name: str = "",
+    ) -> str:
+        """Route une application vers un périphérique. Renvoie un message d'erreur."""
+        if not self.routing_available:
+            return (
+                "Le choix du périphérique par application demande "
+                "Windows 10 1803 ou plus récent."
+            )
+        pids = sorted(
+            {handle.pid for handle in self._all_handles.get(key, []) if handle.pid}
+        )
+        if not pids:
+            channel = self.get_channel(key)
+            if channel is not None:
+                pids = list(channel.pids)
+        if not pids:
+            return "Lancez l'application pour changer son périphérique."
+        try:
+            failures = routing.set_endpoint(pids, flow, device_id)
+        except Exception as exc:
+            return f"Routage impossible : {exc}"
+        self._route_cache.pop((key, flow), None)
+        if device_id:
+            self.config.set_route(
+                flow,
+                key,
+                device_id,
+                device_name or self.device_name(flow, device_id),
+            )
+        else:
+            self.config.clear_route(flow, key)
+        self.config.save()
+        if failures:
+            return (
+                "Certaines sessions refusent le changement : "
+                "relancez la lecture de l'application."
+            )
+        return ""
 
     # ------------------------------------------------------------------ sessions
     def refresh(
@@ -335,6 +427,7 @@ class AudioBackend:
             display_name = first.name
             if entry is not None and entry.get("name"):
                 display_name = str(entry["name"])
+            route_id, route_name = self.route_state(key, self.flow)
             channels[key] = Channel(
                 key=key,
                 name=display_name,
@@ -347,6 +440,8 @@ class AudioBackend:
                 pinned=key in self.config.pinned,
                 device_names=tuple(sorted({h.device_name for h in group})),
                 pids=tuple(sorted({h.pid for h in group if h.pid})),
+                route_device_id=route_id,
+                route_device_name=route_name,
             )
         self._channels = channels
 
@@ -418,6 +513,7 @@ class AudioBackend:
                 active = False
                 devices = ()
                 pids = ()
+            route_id, route_name = self.route_state(key, self.flow)
             result.append(
                 Channel(
                     key=key,
@@ -431,6 +527,8 @@ class AudioBackend:
                     pinned=True,
                     device_names=devices,
                     pids=pids,
+                    route_device_id=route_id,
+                    route_device_name=route_name,
                 )
             )
         return result
@@ -441,6 +539,7 @@ class AudioBackend:
         group = self._all_handles.get(key)
         if group:
             first = group[0]
+            route_id, route_name = self.route_state(key, self.flow)
             return Channel(
                 key=key,
                 name=first.name,
@@ -455,6 +554,8 @@ class AudioBackend:
                     sorted({h.device_name for h in group})
                 ),
                 pids=tuple(sorted({h.pid for h in group if h.pid})),
+                route_device_id=route_id,
+                route_device_name=route_name,
             )
         for channel in self.channels():
             if channel.key == key:
