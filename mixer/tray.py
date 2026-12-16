@@ -7,7 +7,7 @@ import os
 from collections import deque
 from ctypes import wintypes
 
-from .wininfo import app_icon_handle
+from .wininfo import RESTORE_MESSAGE_NAME, app_icon_handle
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 shell32 = ctypes.WinDLL("shell32", use_last_error=True)
@@ -20,7 +20,6 @@ WM_RBUTTONUP = 0x0205
 WM_USER = 0x0400
 WM_TRAYICON = WM_USER + 20
 NIN_SELECT = WM_USER
-NIN_BALLOONUSERCLICK = WM_USER + 5
 
 NIM_ADD = 0
 NIM_MODIFY = 1
@@ -28,8 +27,6 @@ NIM_DELETE = 2
 NIF_MESSAGE = 0x00000001
 NIF_ICON = 0x00000002
 NIF_TIP = 0x00000004
-NIF_INFO = 0x00000010
-NIIF_INFO = 0x00000001
 IMAGE_ICON = 1
 LR_LOADFROMFILE = 0x00000010
 SM_CXSMICON = 49
@@ -43,6 +40,7 @@ MF_SEPARATOR = 0x00000800
 
 ID_OPEN = 1001
 ID_QUIT = 1002
+ID_MINI = 1003
 
 LRESULT = ctypes.c_ssize_t
 WNDPROC = ctypes.WINFUNCTYPE(
@@ -181,12 +179,14 @@ class TrayIcon:
         root,
         on_open,
         on_quit,
+        on_mini=None,
         tooltip: str = "OpenWinMixer — table de mixage",
         icon_path: str | None = None,
     ) -> None:
         self.root = root
         self.on_open = on_open
         self.on_quit = on_quit
+        self.on_mini = on_mini
         self.tooltip = tooltip
         self._icon_path = icon_path
         self.available = False
@@ -194,12 +194,14 @@ class TrayIcon:
         self._hicon = None
         self._own_icon = False
         self._added = False
-        self._balloon_shown = False
         self._pending: deque[str] = deque()
         self._poll_job = None
         self._class_name = f"OpenWinMixerTray_{os.getpid()}_{id(self)}"
         self._wndproc_ref = WNDPROC(self._wndproc)
         self._taskbar_created = user32.RegisterWindowMessageW("TaskbarCreated")
+        self._restore_message = user32.RegisterWindowMessageW(
+            RESTORE_MESSAGE_NAME
+        )
         try:
             self._create()
         except Exception:
@@ -296,14 +298,15 @@ class TrayIcon:
                 self._added = False
                 self._add()
                 return 0
+            if self._restore_message and message == self._restore_message:
+                self._pending.append("open")
+                return 0
             if message == WM_TRAYICON:
                 event = int(lparam) & 0xFFFF
                 if event in (WM_LBUTTONUP, WM_LBUTTONDBLCLK, NIN_SELECT):
                     self._pending.append("open")
                 elif event == WM_RBUTTONUP:
                     self._pending.append("menu")
-                elif event == NIN_BALLOONUSERCLICK:
-                    self._pending.append("open")
                 return 0
         except Exception:
             pass
@@ -328,6 +331,10 @@ class TrayIcon:
         command = 0
         try:
             user32.AppendMenuW(menu, MF_STRING, ID_OPEN, "Ouvrir OpenWinMixer")
+            if self.on_mini is not None:
+                user32.AppendMenuW(
+                    menu, MF_STRING, ID_MINI, "Mini mixer flottant"
+                )
             user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
             user32.AppendMenuW(menu, MF_STRING, ID_QUIT, "Quitter OpenWinMixer")
             point = wintypes.POINT()
@@ -347,23 +354,10 @@ class TrayIcon:
             user32.DestroyMenu(menu)
         if command == ID_OPEN:
             self.on_open()
+        elif command == ID_MINI and self.on_mini is not None:
+            self.on_mini()
         elif command == ID_QUIT:
             self.on_quit()
-
-    def notify(self, title: str, message: str) -> None:
-        """Bulletin d'information, affiché une seule fois par session."""
-        if not self.available or self._balloon_shown:
-            return
-        self._balloon_shown = True
-        data = self._base_data()
-        data.uFlags = NIF_INFO
-        data.szInfoTitle = title[:63]
-        data.szInfo = message[:255]
-        data.dwInfoFlags = NIIF_INFO
-        try:
-            shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(data))
-        except Exception:
-            pass
 
     # ------------------------------------------------------------------ cleanup
     def destroy(self) -> None:

@@ -19,6 +19,7 @@ from .audio import (
     Channel,
 )
 from .config import Config, log_path
+from .mini import MiniMixer
 from .tray import TrayIcon
 from .widgets import (
     ACCENT,
@@ -43,6 +44,8 @@ from .wininfo import (
     extract_icon_png,
     free_app_icons,
     parent_window,
+    acquire_single_instance,
+    restore_existing_instance,
     set_app_user_model_id,
     visible_apps,
 )
@@ -50,6 +53,7 @@ from .wininfo import (
 ASSETS_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets"
 )
+WINDOW_TITLE = "OpenWinMixer — table de mixage Windows"
 
 
 def enable_dpi_awareness() -> None:
@@ -501,9 +505,12 @@ class MixerApp:
         self._window_icons: list = []
         self._logo_photo = None
         self.tray = None
+        self.mini = None
+        self.always_on_top = self.config.always_on_top
 
         self._build_window()
         self._build_ui()
+        self._apply_always_on_top()
         self._apply_mode()
         self.refresh()
         self._meter_job = self.root.after(90, self._meter_tick)
@@ -515,6 +522,7 @@ class MixerApp:
                 self.root,
                 on_open=self.restore_from_tray,
                 on_quit=self.quit_app,
+                on_mini=self.open_mini,
                 icon_path=os.path.join(ASSETS_DIR, "logo.ico"),
             )
         except Exception:
@@ -522,7 +530,7 @@ class MixerApp:
 
     # ------------------------------------------------------------------ window
     def _build_window(self) -> None:
-        self.root.title("OpenWinMixer — table de mixage Windows")
+        self.root.title(WINDOW_TITLE)
         self.root.configure(bg=BG)
         self.root.geometry("980x700")
         self.root.minsize(890, 540)
@@ -573,6 +581,20 @@ class MixerApp:
         )
         style.map(
             "Mixer.Vertical.TScrollbar",
+            background=[("active", "#3a3f4c")],
+        )
+        style.configure(
+            "Mixer.Horizontal.TScrollbar",
+            background="#2a2e39",
+            troughcolor=BG,
+            bordercolor=BG,
+            arrowcolor=MUTED,
+            lightcolor="#2a2e39",
+            darkcolor="#2a2e39",
+            width=9,
+        )
+        style.map(
+            "Mixer.Horizontal.TScrollbar",
             background=[("active", "#3a3f4c")],
         )
 
@@ -673,6 +695,24 @@ class MixerApp:
             padx=18,
         )
         self.add_button.pack(side="right")
+        self.mini_button = PillButton(
+            top,
+            "Mini mixer",
+            self.toggle_mini,
+            bg=BG,
+            fill=PANEL,
+            hover="#2c313d",
+            fg=TEXT,
+            height=34,
+            padx=16,
+            active_fill="#2f6df6",
+        )
+        self.mini_button.pack(side="right", padx=(0, 8))
+        self.top_btn = IconButton(
+            top, "pin", self.toggle_always_on_top, bg=BG, size=28
+        )
+        self.top_btn.pack(side="right", padx=(0, 8))
+        self.top_btn.set_active(self.always_on_top)
         self.subtitle = tk.Label(
             header,
             text="Toutes les applications qui font du son, sur toutes vos sorties audio",
@@ -861,7 +901,7 @@ class MixerApp:
         )
         if render:
             if not self.add_button.winfo_manager():
-                self.add_button.pack(side="right")
+                self.add_button.pack(side="right", before=self.mini_button)
             if not self.empty_add.winfo_manager():
                 self.empty_add.pack()
         else:
@@ -947,6 +987,11 @@ class MixerApp:
                         self.flow,
                         self.backend.routing_available,
                     )
+        if self.mini is not None:
+            try:
+                self.mini.sync(channels)
+            except Exception:
+                pass
         self.section_label.configure(
             text=f"APPLICATIONS  ·  {len(channels)}"
         )
@@ -1261,18 +1306,36 @@ class MixerApp:
             self._on_close()
             return
         for child in self.root.winfo_children():
-            if isinstance(child, tk.Toplevel):
+            if isinstance(child, tk.Toplevel) and not isinstance(
+                child, MiniMixer
+            ):
                 try:
                     child.destroy()
                 except tk.TclError:
                     pass
         self._save_config()
         self.root.withdraw()
-        self.tray.notify(
-            "OpenWinMixer",
-            "Toujours actif dans la zone de notification. "
-            "Clic droit sur l'icône pour quitter.",
-        )
+
+    def _apply_always_on_top(self) -> None:
+        try:
+            self.root.attributes("-topmost", self.always_on_top)
+        except tk.TclError:
+            pass
+
+    def toggle_always_on_top(self) -> None:
+        self.always_on_top = not self.always_on_top
+        self.config.always_on_top = self.always_on_top
+        self._apply_always_on_top()
+        self.top_btn.set_active(self.always_on_top)
+        self._save_config()
+
+    def _drop_temp_topmost(self) -> None:
+        if self.always_on_top:
+            return
+        try:
+            self.root.attributes("-topmost", False)
+        except tk.TclError:
+            pass
 
     def restore_from_tray(self) -> None:
         self.root.deiconify()
@@ -1280,17 +1343,48 @@ class MixerApp:
         self.root.lift()
         try:
             self.root.focus_force()
-            self.root.attributes("-topmost", True)
-            self.root.after(
-                220, lambda: self.root.attributes("-topmost", False)
-            )
+            if not self.always_on_top:
+                self.root.attributes("-topmost", True)
+                self.root.after(220, self._drop_temp_topmost)
         except tk.TclError:
             pass
 
     def quit_app(self) -> None:
         self._on_close()
 
+    def open_mini(self) -> None:
+        if self.mini is not None:
+            try:
+                self.mini.deiconify()
+                self.mini.lift()
+                return
+            except tk.TclError:
+                self.mini = None
+        try:
+            self.mini = MiniMixer(self)
+        except Exception:
+            self.mini = None
+            return
+        self.mini_button.set_active(True)
+        self.refresh()
+
+    def toggle_mini(self) -> None:
+        if self.mini is not None:
+            self.mini.close()
+        else:
+            self.open_mini()
+
+    def _mini_closed(self, mini) -> None:
+        if self.mini is not mini:
+            return
+        self.mini = None
+        try:
+            self.mini_button.set_active(False)
+        except Exception:
+            pass
+
     def _on_close(self) -> None:
+        self.mini = None
         for job in (self._save_job, self._meter_job, self._refresh_job):
             if job is not None:
                 try:
@@ -1307,6 +1401,9 @@ class MixerApp:
 
 
 def run() -> None:
+    if not acquire_single_instance():
+        restore_existing_instance(WINDOW_TITLE)
+        return
     set_app_user_model_id()
     root = tk.Tk()
     MixerApp(root)

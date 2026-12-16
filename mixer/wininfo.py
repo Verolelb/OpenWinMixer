@@ -6,6 +6,7 @@ import ctypes
 import os
 import re
 import struct
+import time
 import zlib
 from ctypes import wintypes
 from dataclasses import dataclass
@@ -125,6 +126,20 @@ user32.SetWindowPos.argtypes = [
 user32.SetWindowPos.restype = wintypes.BOOL
 shell32.SetCurrentProcessExplicitAppUserModelID.argtypes = [wintypes.LPCWSTR]
 shell32.SetCurrentProcessExplicitAppUserModelID.restype = ctypes.c_long
+kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
+kernel32.CreateMutexW.restype = wintypes.HANDLE
+user32.RegisterWindowMessageW.argtypes = [wintypes.LPCWSTR]
+user32.RegisterWindowMessageW.restype = wintypes.UINT
+user32.PostMessageW.argtypes = [
+    wintypes.HWND,
+    wintypes.UINT,
+    wintypes.WPARAM,
+    wintypes.LPARAM,
+]
+user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+user32.FindWindowW.restype = wintypes.HWND
+user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+user32.SetForegroundWindow.argtypes = [wintypes.HWND]
 
 _set_class_icon = getattr(user32, "SetClassLongPtrW", None)
 if _set_class_icon is not None:
@@ -499,6 +514,41 @@ def _png(rgba: bytes, width: int, height: int) -> bytes:
         + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
         + chunk(b"IEND", b"")
     )
+
+
+SINGLE_INSTANCE_MUTEX = "Local\\OpenWinMixer.SingleInstance"
+RESTORE_MESSAGE_NAME = "OpenWinMixer.RestoreWindow"
+HWND_BROADCAST = 0xFFFF
+SW_SHOW = 5
+ERROR_ALREADY_EXISTS = 183
+_single_instance_handle = None
+
+
+def acquire_single_instance() -> bool:
+    """Réserve l'instance unique. Faux si OpenWinMixer tourne déjà."""
+    global _single_instance_handle
+    handle = kernel32.CreateMutexW(None, False, SINGLE_INSTANCE_MUTEX)
+    if not handle:
+        return True
+    if ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
+        kernel32.CloseHandle(handle)
+        return False
+    _single_instance_handle = handle
+    return True
+
+
+def restore_existing_instance(title: str) -> None:
+    """Demande à l'instance déjà lancée de réafficher sa fenêtre."""
+    message = user32.RegisterWindowMessageW(RESTORE_MESSAGE_NAME)
+    for _ in range(8):
+        if message:
+            user32.PostMessageW(HWND_BROADCAST, message, 0, 0)
+        hwnd = user32.FindWindowW(None, title)
+        if hwnd:
+            user32.ShowWindow(hwnd, SW_SHOW)
+            user32.SetForegroundWindow(hwnd)
+            return
+        time.sleep(0.25)
 
 
 def set_app_user_model_id(app_id: str = "OpenWinMixer.Desktop") -> bool:

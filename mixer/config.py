@@ -37,6 +37,9 @@ class Config:
         self.capture_device_id: str | None = None
         self.pinned: dict[str, dict] = {}
         self.routes: dict[str, dict[str, dict]] = {"render": {}, "capture": {}}
+        self.mini_geometry = ""
+        self.always_on_top = False
+        self.mini_on_top = True
         self.load()
 
     def load(self) -> None:
@@ -52,6 +55,14 @@ class Config:
         self.capture_device_id = (
             capture if isinstance(capture, str) and capture else None
         )
+        mini = raw.get("mini_geometry")
+        self.mini_geometry = mini if isinstance(mini, str) else ""
+        top = raw.get("always_on_top")
+        if isinstance(top, bool):
+            self.always_on_top = top
+        mini_top = raw.get("mini_on_top")
+        if isinstance(mini_top, bool):
+            self.mini_on_top = mini_top
         routes = raw.get("routes")
         if isinstance(routes, dict):
             for flow in ("render", "capture"):
@@ -94,6 +105,9 @@ class Config:
             "capture_device_id": self.capture_device_id,
             "pinned": self.pinned,
             "routes": self.routes,
+            "mini_geometry": self.mini_geometry,
+            "always_on_top": self.always_on_top,
+            "mini_on_top": self.mini_on_top,
         }
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
