@@ -114,6 +114,10 @@ class MiniMixer(tk.Toplevel):
         )
         self.top_btn.pack(side="right", padx=(0, 4), pady=(4, 0))
         self.top_btn.set_active(self.on_top)
+        self.refresh_btn = IconButton(
+            self.topbar, "refresh", self._refresh, bg=BG
+        )
+        self.refresh_btn.pack(side="right", padx=(0, 2), pady=(4, 0))
 
         self.canvas = tk.Canvas(self, bg=BG, highlightthickness=0, bd=0)
         self.vbar = ttk.Scrollbar(
@@ -170,6 +174,12 @@ class MiniMixer(tk.Toplevel):
         self.top_btn.set_active(self.on_top)
         self.app.config.mini_on_top = self.on_top
         self.app.config.save()
+
+    def _refresh(self) -> None:
+        try:
+            self.app.refresh()
+        except Exception:
+            pass
 
     # ------------------------------------------------------------------ layout
     def _sync_region(self, _event=None) -> None:

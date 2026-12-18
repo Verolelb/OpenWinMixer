@@ -12,6 +12,16 @@
   <b>Français</b> · <a href="#english">English</a>
 </p>
 
+<p align="center">
+  <a href="https://paypal.me/NicolasDEROUSSEAUX">
+    <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-f5b942?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
+  </a>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/main.png" width="720" alt="OpenWinMixer — fenêtre principale">
+</p>
+
 ---
 
 ## Français
@@ -86,6 +96,22 @@ L'interface est actuellement en **français**.
   capture n'apparaissent pas (elles n'ont pas encore ouvert le micro).
 - **Actualiser** : relit immédiatement les sessions (sinon rafraîchissement
   automatique toutes les 1,8 s).
+- **Sortie · Par défaut ▾** (sous chaque application) : choisit la sortie — ou
+  l'entrée en mode Entrées — vers laquelle Windows envoie le son de cette
+  application. Demande Windows 10 1803 ou plus récent.
+- **Mini mixer** (bouton de la fenêtre principale ou clic droit sur l'icône de
+  la zone de notification, entrée **Mini mixer flottant**) : petite fenêtre
+  flottante qui n'affiche que les icônes des applications, leur curseur et leur
+  bouton muet. Elle a ses propres barres de défilement horizontale et
+  verticale, se redimensionne librement et garde sa taille et sa position. Le
+  bouton ↻ relit les sessions immédiatement.
+- **Icône épingle de l'en-tête** : garde la fenêtre principale au premier plan
+  (l'épingle devient bleue). Le mini mixer a sa propre épingle, active par
+  défaut.
+
+<p align="center">
+  <img src="assets/screenshots/mini.png" width="520" alt="Mini mixer flottant">
+</p>
 
 Les applications terminées disparaissent d'elles-mêmes ; les applications
 épinglées restent en « en attente d'audio ».
@@ -107,8 +133,8 @@ continue de tourner et son icône reste dans la zone de notification (en bas à
 droite, éventuellement dans le tiroir `^`).
 
 - **Clic** (ou double-clic) sur l'icône : rouvre la fenêtre.
-- **Clic droit** sur l'icône : menu **Ouvrir OpenWinMixer** / **Quitter
-  OpenWinMixer**.
+- **Clic droit** sur l'icône : menu **Ouvrir OpenWinMixer** / **Mini mixer
+  flottant** / **Quitter OpenWinMixer**.
 - Le bouton réduire classique envoie la fenêtre dans la barre des tâches ; la
   fermeture, elle, la masque dans la zone de notification.
 - La configuration est enregistrée lors de la fermeture et lors de la sortie
@@ -131,8 +157,10 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
   choisis la ligne **Reddit · Microsoft Edge** puis **Épingler** : la tranche
   « Reddit » règle l'audio de la fenêtre Reddit (et des autres onglets Edge,
   puisqu'ils partagent le même son).
-- **Routage vers une autre sortie** : OpenWinMixer règle les volumes, il ne
-  déplace pas le son d'une application vers un autre périphérique.
+- **Routage vers une autre sortie** : le choix du périphérique par application
+  demande Windows 10 1803 ou plus récent. Certaines applications refusent de
+  changer de périphérique en cours de lecture : relance leur lecture ou
+  l'application.
 - **Applications élevées (administrateur)** : leur volume reste réglable, mais
   leur nom peut apparaître comme « Processus N » si Windows refuse de lire le
   chemin de l'exécutable.
@@ -150,6 +178,12 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
 - Icône de notification native via `Shell_NotifyIconW`, sans dépendance
   supplémentaire.
 - Aucun accès réseau au runtime.
+
+### Soutenir le projet
+
+Un bouton **☕ Buy me a coffee** est dans l'en-tête de l'application ; il ouvre
+[paypal.me/NicolasDEROUSSEAUX](https://paypal.me/NicolasDEROUSSEAUX) dans le
+navigateur.
 
 ### Auteur
 
@@ -226,6 +260,20 @@ py -3 -m venv .venv
   not opened the microphone yet).
 - **Refresh**: re-reads sessions immediately (otherwise it refreshes
   automatically every 1.8 s).
+- **Output · Default ▾** (under each app): chooses the output — or the input in
+  Inputs mode — that Windows sends this app's sound to. Needs Windows 10 1803
+  or newer.
+- **Mini mixer** (button in the main window or right-click on the notification
+  area icon, **Mini mixer flottant** entry): small floating window that only
+  shows app icons, their slider and their mute button. It has its own
+  horizontal and vertical scrollbars, resizes freely and keeps its size and
+  position. Its ↻ button re-reads sessions immediately.
+- **Header pin icon**: keeps the main window always on top (the pin turns
+  blue). The mini mixer has its own pin, enabled by default.
+
+<p align="center">
+  <img src="assets/screenshots/mini.png" width="520" alt="Floating mini mixer">
+</p>
 
 Closed apps disappear on their own; pinned apps remain as “waiting for audio”.
 
@@ -244,7 +292,8 @@ running and its icon stays in the notification area (bottom right, possibly in
 the `^` overflow).
 
 - **Click** (or double-click) the icon: reopen the window.
-- **Right-click** the icon: **Open OpenWinMixer** / **Quit OpenWinMixer** menu.
+- **Right-click** the icon: **Open OpenWinMixer** / **Mini mixer flottant** /
+  **Quit OpenWinMixer** menu.
 - The regular minimize button sends the window to the taskbar; closing hides it
   in the notification area.
 - Configuration is saved when closing and when quitting from the menu.
@@ -265,8 +314,9 @@ These files stay on the computer and are not versioned.
   **+ Add an application**, choose the **Reddit · Microsoft Edge** row and click
   **Pin**: the “Reddit” strip controls the Reddit window's audio (and other Edge
   tabs, since they share the same sound).
-- **Routing to another output**: OpenWinMixer adjusts volumes; it does not move
-  an app's sound to another device.
+- **Routing to another output**: choosing a device per app needs Windows 10
+  1803 or newer. Some apps refuse to change device while playing: restart
+  playback or the app.
 - **Elevated apps (administrator)**: their volume can still be adjusted, but
   their name may appear as “Process N” if Windows refuses to read the executable
   path.
@@ -284,6 +334,12 @@ These files stay on the computer and are not versioned.
 - Native notification icon through `Shell_NotifyIconW`, with no extra
   dependency.
 - No network access at runtime.
+
+### Support the project
+
+The app header has a **☕ Buy me a coffee** button; it opens
+[paypal.me/NicolasDEROUSSEAUX](https://paypal.me/NicolasDEROUSSEAUX) in the
+browser.
 
 ### Author
 

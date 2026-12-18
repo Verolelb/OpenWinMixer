@@ -9,6 +9,7 @@ import sys
 import time
 import traceback
 import tkinter as tk
+import webbrowser
 from tkinter import ttk
 
 from .audio import (
@@ -54,6 +55,7 @@ ASSETS_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets"
 )
 WINDOW_TITLE = "OpenWinMixer — table de mixage Windows"
+DONATE_URL = "https://paypal.me/NicolasDEROUSSEAUX"
 
 
 def enable_dpi_awareness() -> None:
@@ -713,6 +715,18 @@ class MixerApp:
         )
         self.top_btn.pack(side="right", padx=(0, 8))
         self.top_btn.set_active(self.always_on_top)
+        self.coffee_button = PillButton(
+            top,
+            "☕  Buy me a coffee",
+            self.open_donate,
+            bg=BG,
+            fill="#f5b942",
+            hover="#ffcc5c",
+            fg="#1b1e25",
+            height=34,
+            padx=14,
+        )
+        self.coffee_button.pack(side="right", padx=(0, 8))
         self.subtitle = tk.Label(
             header,
             text="Toutes les applications qui font du son, sur toutes vos sorties audio",
@@ -1225,6 +1239,12 @@ class MixerApp:
 
     def open_add_dialog(self) -> None:
         AddAppDialog(self)
+
+    def open_donate(self) -> None:
+        try:
+            webbrowser.open(DONATE_URL)
+        except Exception:
+            pass
 
     def _update_master(self) -> None:
         if self.device_filter == ALL_DEVICES:

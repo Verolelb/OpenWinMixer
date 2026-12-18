@@ -293,7 +293,7 @@ class AppIcon(tk.Canvas):
 
 
 class IconButton(tk.Canvas):
-    """Petit bouton-icône vectoriel (muet / épingler)."""
+    """Petit bouton-icône vectoriel (muet / épingler / actualiser)."""
 
     def __init__(
         self,
@@ -370,6 +370,22 @@ class IconButton(tk.Canvas):
                     outline=color,
                     width=2,
                 )
+        elif self.kind == "refresh":
+            color = TEXT if enabled else DIM
+            self.create_arc(
+                7,
+                7,
+                21,
+                21,
+                start=55,
+                extent=295,
+                style="arc",
+                outline=color,
+                width=2,
+            )
+            self.create_polygon(
+                16, 10, 23, 10, 21, 17, fill=color, outline=""
+            )
         else:  # "pin"
             color = ACCENT if (self._active and enabled) else (MUTED if enabled else DIM)
             points = [10, 6, 20, 6, 20, 23, 15, 18, 10, 23]
