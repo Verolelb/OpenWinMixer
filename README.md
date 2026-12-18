@@ -13,6 +13,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe">
+    <img src="https://img.shields.io/badge/Download-OpenWinMixer.exe-2f6df6?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer.exe">
+  </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-f5b942?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
   </a>
@@ -54,9 +57,10 @@ qu'elle ne joue le moindre son.
 
 ### Prérequis et lancement
 
-**Version prête à l'emploi (recommandée)** : télécharge `OpenWinMixer.exe` sur
-la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases), puis
-double-clique dessus. Rien à installer, Python n'est pas nécessaire. Windows
+**Version prête à l'emploi (recommandée)** :
+[télécharge `OpenWinMixer.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe)
+(ou passe par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
+puis double-clique dessus. Rien à installer, Python n'est pas nécessaire. Windows
 peut afficher un avertissement SmartScreen au premier lancement (l'exécutable
 n'est pas signé) : clique sur « Informations complémentaires » puis « Exécuter
 quand même ».
@@ -262,9 +266,10 @@ stays in the mixer with its volume, before it plays a single sound.
 
 ### Requirements and launch
 
-**Ready-to-use build (recommended)**: download `OpenWinMixer.exe` from the
-[Releases](https://github.com/Verolelb/OpenWinMixer/releases) page and
-double-click it. Nothing to install, Python is not needed. Windows may show a
+**Ready-to-use build (recommended)**:
+[download `OpenWinMixer.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe)
+(or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page)
+and double-click it. Nothing to install, Python is not needed. Windows may show a
 SmartScreen warning on the first launch (the executable is not signed): click
 “More info” then “Run anyway”.
 
