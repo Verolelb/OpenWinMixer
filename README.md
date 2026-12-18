@@ -181,9 +181,8 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
 
 ### Soutenir le projet
 
-Un bouton **☕ Buy me a coffee** est dans l'en-tête de l'application ; il ouvre
-[paypal.me/NicolasDEROUSSEAUX](https://paypal.me/NicolasDEROUSSEAUX) dans le
-navigateur.
+Le bouton **☕ Buy me a coffee** en haut de ce README, et le même bouton dans
+l'en-tête de l'application, permettent de soutenir le projet via PayPal.
 
 ### Auteur
 
@@ -337,9 +336,8 @@ These files stay on the computer and are not versioned.
 
 ### Support the project
 
-The app header has a **☕ Buy me a coffee** button; it opens
-[paypal.me/NicolasDEROUSSEAUX](https://paypal.me/NicolasDEROUSSEAUX) in the
-browser.
+The **☕ Buy me a coffee** button at the top of this README, and the same button
+in the app header, let you support the project through PayPal.
 
 ### Author
 
