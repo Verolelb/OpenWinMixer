@@ -16,8 +16,8 @@
   <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-f5b942?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -67,7 +67,7 @@ administrateur), crée un raccourci dans le menu Démarrer et ajoute un
 désinstalleur (Paramètres > Applications). Python n'est pas nécessaire.
 
 **Version portable** :
-[télécharge `OpenWinMixer.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe)
+[télécharge `OpenWinMixer-Portable.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable.exe)
 (ou passe par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
 puis double-clique dessus. Rien à installer, Python n'est pas nécessaire.
 
@@ -284,7 +284,7 @@ rights), adds a Start Menu shortcut and an uninstaller (Settings > Apps). Python
 is not needed.
 
 **Portable build**:
-[download `OpenWinMixer.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe)
+[download `OpenWinMixer-Portable.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable.exe)
 (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page)
 and double-click it. Nothing to install, Python is not needed.
 
