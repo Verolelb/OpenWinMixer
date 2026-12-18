@@ -243,10 +243,14 @@ class ChannelRow(tk.Frame):
                 self._route_shown = False
             return
         prefix = "Entrée" if flow == FLOW_CAPTURE else "Sortie"
-        name = channel.route_device_name or "Par défaut"
-        self.route_btn.configure(
-            text=f"{prefix} · {short_device(name, 30)}   ▾"
-        )
+        if channel.route_device_name:
+            text = f"{prefix} · {short_device(channel.route_device_name, 30)}   ▾"
+        elif channel.default_device_name:
+            default = short_device(channel.default_device_name, 22)
+            text = f"{prefix} · Par défaut ({default})   ▾"
+        else:
+            text = f"{prefix} · Par défaut   ▾"
+        self.route_btn.configure(text=text)
         if not self._route_shown:
             self.route_btn.pack(anchor="w", pady=(6, 0))
             self._route_shown = True
@@ -499,6 +503,8 @@ class MixerApp:
         self._signature = None
         self._device_labels: list[str] = []
         self._error = ""
+        self._notice = ""
+        self._notice_until = 0.0
         self._refreshing = False
         self._save_job = None
         self._meter_job = None
@@ -754,6 +760,18 @@ class MixerApp:
         self.device_combo.bind(
             "<<ComboboxSelected>>", self._on_device_change
         )
+        self.default_btn = PillButton(
+            controls,
+            "Définir par défaut",
+            self._set_default_output,
+            bg=BG,
+            fill=PANEL,
+            hover="#2c313d",
+            fg=TEXT,
+            height=30,
+            padx=12,
+        )
+        self.default_btn.pack(side="left", padx=(8, 0))
 
         PillButton(
             controls,
@@ -918,9 +936,14 @@ class MixerApp:
                 self.add_button.pack(side="right", before=self.mini_button)
             if not self.empty_add.winfo_manager():
                 self.empty_add.pack()
+            if not self.default_btn.winfo_manager():
+                self.default_btn.pack(
+                    side="left", padx=(8, 0), after=self.device_combo
+                )
         else:
             self.add_button.pack_forget()
             self.empty_add.pack_forget()
+            self.default_btn.pack_forget()
 
     # ------------------------------------------------------------------ refresh
     def refresh(self) -> None:
@@ -960,6 +983,9 @@ class MixerApp:
             else ids.index(self.device_filter) + 1
         )
         self.device_combo.current(index)
+        self.default_btn.set_enabled(
+            self.flow == FLOW_RENDER and self.device_filter != ALL_DEVICES
+        )
 
     def _sync_rows(self) -> None:
         channels = self.backend.channels()
@@ -1101,6 +1127,8 @@ class MixerApp:
     def _update_status(self) -> None:
         if self._error:
             self.status_left.configure(text=self._error, fg=RED)
+        elif self._notice and time.monotonic() < self._notice_until:
+            self.status_left.configure(text=self._notice, fg=ACCENT)
         else:
             apps = len(self.rows)
             sessions = self.backend.session_count
@@ -1147,6 +1175,20 @@ class MixerApp:
         self.config.save()
         self.refresh()
 
+    def _set_default_output(self) -> None:
+        if self.flow != FLOW_RENDER or self.device_filter == ALL_DEVICES:
+            return
+        problem = self.backend.set_default_device(self.device_filter)
+        if problem:
+            self._error = problem
+            self._update_status()
+            return
+        name = self.backend.device_name(FLOW_RENDER, self.device_filter)
+        self._error = ""
+        self._notice = f"Sortie par défaut Windows : {name or 'périphérique sélectionné'}"
+        self._notice_until = time.monotonic() + 4.0
+        self.refresh()
+
     def _volume_changed(self, key: str, value: float) -> None:
         self.backend.set_volume(key, value)
         self._schedule_save()
@@ -1190,8 +1232,14 @@ class MixerApp:
             bd=0,
             font=("Segoe UI", 9),
         )
+        default_name = self.backend.device_name(
+            flow, self.backend.default_device_id(flow)
+        )
+        default_label = "Par défaut"
+        if default_name:
+            default_label += f" ({short_device(default_name, 28)})"
         menu.add_command(
-            label=("✓  " if current is None else "     ") + "Par défaut",
+            label=("✓  " if current is None else "     ") + default_label,
             command=lambda: self._set_route(key, None, ""),
         )
         devices = list(self.backend.devices)

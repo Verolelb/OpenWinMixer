@@ -72,6 +72,7 @@ class Channel:
     pids: tuple[int, ...]
     route_device_id: str | None = None
     route_device_name: str = ""
+    default_device_name: str = ""
 
     @property
     def has_session(self) -> bool:
@@ -238,6 +239,17 @@ class AudioBackend:
             name = device_id
         self._route_cache[(key, flow)] = (now, device_id, name)
         return device_id, name
+
+    def set_default_device(self, device_id: str) -> str:
+        """Définit la sortie par défaut de Windows. Renvoie un message d'erreur."""
+        if self.flow != FLOW_RENDER:
+            return ""
+        if device_id not in self._device_by_id[FLOW_RENDER]:
+            return "Périphérique introuvable."
+        if not routing.set_default_endpoint(device_id):
+            return "Impossible de définir la sortie par défaut de Windows."
+        self._route_cache.clear()
+        return ""
 
     def set_app_route(
         self,
@@ -417,6 +429,9 @@ class AudioBackend:
 
     def _build_channels(self, filtered: dict[str, list[SessionHandle]]) -> None:
         channels: dict[str, Channel] = {}
+        default_name = self.device_name(
+            self.flow, self.default_device_id(self.flow)
+        )
         for key, group in filtered.items():
             first = group[0]
             entry = (
@@ -442,6 +457,7 @@ class AudioBackend:
                 pids=tuple(sorted({h.pid for h in group if h.pid})),
                 route_device_id=route_id,
                 route_device_name=route_name,
+                default_device_name="" if route_id else default_name,
             )
         self._channels = channels
 
@@ -514,6 +530,13 @@ class AudioBackend:
                 devices = ()
                 pids = ()
             route_id, route_name = self.route_state(key, self.flow)
+            default_name = (
+                ""
+                if route_id
+                else self.device_name(
+                    self.flow, self.default_device_id(self.flow)
+                )
+            )
             result.append(
                 Channel(
                     key=key,
@@ -529,6 +552,7 @@ class AudioBackend:
                     pids=pids,
                     route_device_id=route_id,
                     route_device_name=route_name,
+                    default_device_name=default_name,
                 )
             )
         return result
@@ -540,6 +564,13 @@ class AudioBackend:
         if group:
             first = group[0]
             route_id, route_name = self.route_state(key, self.flow)
+            default_name = (
+                ""
+                if route_id
+                else self.device_name(
+                    self.flow, self.default_device_id(self.flow)
+                )
+            )
             return Channel(
                 key=key,
                 name=first.name,
@@ -556,6 +587,7 @@ class AudioBackend:
                 pids=tuple(sorted({h.pid for h in group if h.pid})),
                 route_device_id=route_id,
                 route_device_name=route_name,
+                default_device_name=default_name,
             )
         for channel in self.channels():
             if channel.key == key:

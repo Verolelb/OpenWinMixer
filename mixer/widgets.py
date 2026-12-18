@@ -431,15 +431,25 @@ class PillButton(tk.Canvas):
         self._fg = fg
         self._hover = False
         self._active = False
+        self._enabled = True
         self.bind("<Enter>", self._enter)
         self.bind("<Leave>", self._leave)
-        self.bind("<Button-1>", lambda _event: self._command())
+        self.bind("<Button-1>", self._click)
         self.bind("<Configure>", lambda _event: self._draw())
         self._draw()
 
     def set_active(self, active: bool) -> None:
         self._active = bool(active)
         self._draw()
+
+    def set_enabled(self, enabled: bool) -> None:
+        self._enabled = bool(enabled)
+        self.configure(cursor="hand2" if self._enabled else "arrow")
+        self._draw()
+
+    def _click(self, _event) -> None:
+        if self._enabled and self._command:
+            self._command()
 
     def _enter(self, _event) -> None:
         self._hover = True
@@ -455,7 +465,9 @@ class PillButton(tk.Canvas):
         height = max(self.winfo_height(), 10)
         if width <= 2:
             return
-        if self._active:
+        if not self._enabled:
+            fill = "#1c1f27"
+        elif self._active:
             fill = self._active_fill
         else:
             fill = self._hover_fill if self._hover else self._fill
@@ -473,7 +485,7 @@ class PillButton(tk.Canvas):
             width / 2,
             height / 2 + 1,
             text=self._text,
-            fill=self._fg,
+            fill=self._fg if self._enabled else DIM,
             font=self._label_font,
         )
 

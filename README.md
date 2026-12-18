@@ -112,6 +112,9 @@ L'interface est actuellement en **français**.
 - **Général** : volume principal de la sortie — ou gain du micro — sélectionné
   (désactivé quand « Toutes les sorties/entrées » est choisi, car il n'y a alors
   pas un périphérique unique à régler).
+- **Définir par défaut** (à côté de **Sortie**) : fait du périphérique affiché la
+  sortie par défaut de Windows. Les applications en **Sortie · Par défaut**
+  suivent alors ce périphérique.
 - **Mode Entrées** : chaque application qui utilise le micro apparaît avec son
   propre curseur, son mute et son VU-mètre. Les applications sans session de
   capture n'apparaissent pas (elles n'ont pas encore ouvert le micro).
@@ -119,7 +122,8 @@ L'interface est actuellement en **français**.
   automatique toutes les 1,8 s).
 - **Sortie · Par défaut ▾** (sous chaque application) : choisit la sortie — ou
   l'entrée en mode Entrées — vers laquelle Windows envoie le son de cette
-  application. Demande Windows 10 1803 ou plus récent.
+  application. « Par défaut » suit la sortie par défaut de Windows, dont le nom
+  est affiché entre parenthèses. Demande Windows 10 1803 ou plus récent.
 - **Mini mixer** (bouton de la fenêtre principale ou clic droit sur l'icône de
   la zone de notification, entrée **Mini mixer flottant**) : petite fenêtre
   flottante qui n'affiche que les icônes des applications, leur curseur et leur
@@ -157,12 +161,12 @@ OpenWinMixer vise un autre usage :
 - il règle le **volume par application sur les entrées** (micros) ;
 - il propose un **mini mixer flottant** redimensionnable, toujours au premier
   plan si on le souhaite ;
+- il **définit la sortie par défaut de Windows** en un clic ;
 - il s'utilise sans rien installer : un seul `.exe`, et l'interface est en
   français.
 
 Limites honnêtes : OpenWinMixer n'a **pas** de raccourcis clavier globaux, pas
-d'égaliseur ni d'effets, pas de changement de sortie par défaut en un clic, et
-l'exécutable n'est pas signé. Pour ces usages, EarTrumpet reste le meilleur
+d'égaliseur ni d'effets, et l'exécutable n'est pas signé. Pour ces usages, EarTrumpet reste le meilleur
 choix ; les deux peuvent cohabiter.
 
 ### Icône, barre des tâches et zone de notification
@@ -324,14 +328,18 @@ py -3 -m venv .venv
 - **Master**: main volume of the selected output — or microphone gain —
   disabled when “All outputs/inputs” is selected, since there is no single
   device to adjust.
+- **Set as default** (next to **Output**): makes the displayed device the
+  Windows default output. Apps set to **Output · Default** then follow that
+  device.
 - **Inputs mode**: every app using the microphone appears with its own slider,
   mute and VU meter. Apps without a capture session are not listed (they have
   not opened the microphone yet).
 - **Refresh**: re-reads sessions immediately (otherwise it refreshes
   automatically every 1.8 s).
 - **Output · Default ▾** (under each app): chooses the output — or the input in
-  Inputs mode — that Windows sends this app's sound to. Needs Windows 10 1803
-  or newer.
+  Inputs mode — that Windows sends this app's sound to. “Default” follows the
+  Windows default output, whose name is shown in parentheses. Needs Windows 10
+  1803 or newer.
 - **Mini mixer** (button in the main window or right-click on the notification
   area icon, **Mini mixer flottant** entry): small floating window that only
   shows app icons, their slider and their mute button. It has its own
@@ -362,11 +370,11 @@ OpenWinMixer targets a different use:
 - it **pins** a silent app to keep its volume within reach;
 - it sets **per-app volume on inputs** (microphones);
 - it has a resizable **floating mini mixer**, always on top if you want;
+- it **sets the Windows default output** in one click;
 - nothing to install: a single `.exe`, with a French interface.
 
 Honest limits: OpenWinMixer has **no** global keyboard shortcuts, no equalizer
-or effects, no one-click default output switching, and its executable is not
-signed. For those uses, EarTrumpet remains the best pick; both can run
+or effects, and its executable is not signed. For those uses, EarTrumpet remains the best pick; both can run
 together.
 
 ### Icon, taskbar and notification area

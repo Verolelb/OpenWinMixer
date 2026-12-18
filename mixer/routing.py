@@ -25,6 +25,10 @@ INDEX_GET_ENDPOINT = 26
 MIN_BUILD = 17134
 BUILD_21H2 = 21390
 
+POLICY_CONFIG_CLASS_ID = GUID("{870af99c-171d-4f9e-af0d-e63df40c2bc9}")
+IID_POLICY_CONFIG = GUID("{f8679f50-850a-41cf-9c72-430f290290c8}")
+INDEX_SET_DEFAULT_ENDPOINT = 13
+
 HR_NOT_FOUND = -2147023728  # 0x80070490 : aucune route enregistrée
 
 MMDEVAPI_TOKEN = r"\\?\SWD#MMDEVAPI#"
@@ -187,6 +191,56 @@ def set_endpoint(pids, flow: str, device_id: str | None) -> int:
     finally:
         _release(pointer)
     return failures
+
+
+def set_default_endpoint(device_id: str) -> bool:
+    """Définit le périphérique par défaut de Windows (rôles 0, 1 et 2)."""
+    if not device_id or sys.platform != "win32":
+        return False
+    try:
+        ole32 = ctypes.WinDLL("ole32")
+        ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        ole32.CoInitializeEx.restype = ctypes.c_long
+        ole32.CoCreateInstance.argtypes = [
+            ctypes.POINTER(GUID),
+            ctypes.c_void_p,
+            ctypes.c_uint32,
+            ctypes.POINTER(GUID),
+            ctypes.POINTER(ctypes.c_void_p),
+        ]
+        ole32.CoCreateInstance.restype = ctypes.c_long
+        try:
+            ole32.CoInitializeEx(None, 0)
+        except Exception:
+            pass
+        pointer = ctypes.c_void_p()
+        hr = int(
+            ole32.CoCreateInstance(
+                ctypes.byref(POLICY_CONFIG_CLASS_ID),
+                None,
+                23,  # CLSCTX_ALL
+                ctypes.byref(IID_POLICY_CONFIG),
+                ctypes.byref(pointer),
+            )
+        )
+        if hr < 0 or not pointer:
+            return False
+        try:
+            vtable = ctypes.cast(
+                pointer, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))
+            ).contents
+            call = _prototype(ctypes.c_wchar_p, ctypes.c_int)(
+                vtable[INDEX_SET_DEFAULT_ENDPOINT]
+            )
+            failures = 0
+            for role in ROLES:
+                if int(call(pointer, device_id, role)) < 0:
+                    failures += 1
+            return failures == 0
+        finally:
+            _release(pointer)
+    except Exception:
+        return False
 
 
 def get_endpoint(pid: int, flow: str) -> str | None:
