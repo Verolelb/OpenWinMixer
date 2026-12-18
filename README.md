@@ -13,8 +13,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup.exe">
+    <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
+  </a>
   <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe">
-    <img src="https://img.shields.io/badge/Download-OpenWinMixer.exe-2f6df6?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-f5b942?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -57,13 +60,20 @@ qu'elle ne joue le moindre son.
 
 ### Prérequis et lancement
 
-**Version prête à l'emploi (recommandée)** :
+**Installateur (recommandé)** :
+[télécharge `OpenWinMixer-Setup.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup.exe),
+puis double-clique dessus. Il installe OpenWinMixer pour ton compte (sans droits
+administrateur), crée un raccourci dans le menu Démarrer et ajoute un
+désinstalleur (Paramètres > Applications). Python n'est pas nécessaire.
+
+**Version portable** :
 [télécharge `OpenWinMixer.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe)
 (ou passe par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
-puis double-clique dessus. Rien à installer, Python n'est pas nécessaire. Windows
-peut afficher un avertissement SmartScreen au premier lancement (l'exécutable
-n'est pas signé) : clique sur « Informations complémentaires » puis « Exécuter
-quand même ».
+puis double-clique dessus. Rien à installer, Python n'est pas nécessaire.
+
+Dans les deux cas, Windows peut afficher un avertissement SmartScreen au premier
+lancement (l'exécutable n'est pas signé) : clique sur « Informations
+complémentaires » puis « Exécuter quand même ».
 
 **Depuis les sources** : Windows 10/11 et Python 3.10 ou plus récent.
 
@@ -216,6 +226,7 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
   nommées par titre pour le sélecteur (Reddit, etc.).
 - Icône de notification native via `Shell_NotifyIconW`, sans dépendance
   supplémentaire.
+- Installateur Windows avec Inno Setup (`installer.iss`, `build_installer.cmd`).
 - Aucun accès réseau au runtime.
 
 ### Soutenir le projet
@@ -266,12 +277,19 @@ stays in the mixer with its volume, before it plays a single sound.
 
 ### Requirements and launch
 
-**Ready-to-use build (recommended)**:
+**Installer (recommended)**:
+[download `OpenWinMixer-Setup.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup.exe)
+and double-click it. It installs OpenWinMixer for your account (no admin
+rights), adds a Start Menu shortcut and an uninstaller (Settings > Apps). Python
+is not needed.
+
+**Portable build**:
 [download `OpenWinMixer.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer.exe)
 (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page)
-and double-click it. Nothing to install, Python is not needed. Windows may show a
-SmartScreen warning on the first launch (the executable is not signed): click
-“More info” then “Run anyway”.
+and double-click it. Nothing to install, Python is not needed.
+
+In both cases, Windows may show a SmartScreen warning on the first launch (the
+executable is not signed): click “More info” then “Run anyway”.
 
 **From source**: Windows 10/11 and Python 3.10 or newer.
 
@@ -407,6 +425,7 @@ These files stay on the computer and are not versioned.
   the picker (Reddit, etc.).
 - Native notification icon through `Shell_NotifyIconW`, with no extra
   dependency.
+- Windows installer built with Inno Setup (`installer.iss`, `build_installer.cmd`).
 - No network access at runtime.
 
 ### Support the project
