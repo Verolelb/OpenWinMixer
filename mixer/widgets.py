@@ -417,6 +417,7 @@ class PillButton(tk.Canvas):
         active_fill: str | None = None,
     ) -> None:
         self._label_font = tkfont.Font(family=font[0], size=font[1])
+        self._padx = padx
         width = self._label_font.measure(text) + padx * 2
         super().__init__(
             master,
@@ -449,6 +450,14 @@ class PillButton(tk.Canvas):
     def set_enabled(self, enabled: bool) -> None:
         self._enabled = bool(enabled)
         self.configure(cursor="hand2" if self._enabled else "arrow")
+        self._draw()
+
+    def set_text(self, text: str) -> None:
+        if text == self._text:
+            return
+        self._text = text
+        width = self._label_font.measure(text) + self._padx * 2
+        self.configure(width=width)
         self._draw()
 
     def _click(self, _event) -> None:

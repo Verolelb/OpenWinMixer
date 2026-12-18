@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.1.1.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.0.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.1.1.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.1.1.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.0.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.2.0.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-f5b942?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -61,13 +61,13 @@ qu'elle ne joue le moindre son.
 ### Prérequis et lancement
 
 **Installateur (recommandé)** :
-[télécharge `OpenWinMixer-Setup-1.1.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.1.1.exe),
+[télécharge `OpenWinMixer-Setup-1.2.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.0.exe),
 puis double-clique dessus. Il installe OpenWinMixer pour ton compte (sans droits
 administrateur), crée un raccourci dans le menu Démarrer et ajoute un
 désinstalleur (Paramètres > Applications). Python n'est pas nécessaire.
 
 **Version portable** :
-[télécharge `OpenWinMixer-Portable-1.1.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.1.1.exe)
+[télécharge `OpenWinMixer-Portable-1.2.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.0.exe)
 (ou passe par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
 puis double-clique dessus. Rien à installer, Python n'est pas nécessaire.
 
@@ -124,9 +124,12 @@ L'interface est actuellement en **français**.
 - **Actualiser** : relit immédiatement les sessions (sinon rafraîchissement
   automatique toutes les 1,8 s).
 - **Mise à jour** (en bas à droite) : vérifie sur GitHub s'il existe une version
-  plus récente. Avec l'installateur, elle télécharge et lance le nouveau setup ;
-  avec l'exe portable, elle remplace `OpenWinMixer.exe` puis relance
-  l'application. Rien n'est envoyé sans un clic sur ce bouton.
+  plus récente. Au démarrage, une vérification silencieuse et rapide a lieu :
+  si l'application est à jour, rien ne s'affiche ; sinon le bouton indique la
+  nouvelle version et un message apparaît dans la barre d'état. Avec
+  l'installateur, elle télécharge et lance le nouveau setup ; avec l'exe
+  portable, elle remplace `OpenWinMixer.exe` puis relance l'application. Rien
+  n'est installé sans une confirmation.
 - **Sortie · Par défaut ▾** (sous chaque application) : choisit la sortie — ou
   l'entrée en mode Entrées — vers laquelle Windows envoie le son de cette
   application. « Par défaut » suit la sortie par défaut de Windows, dont le nom
@@ -241,8 +244,9 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
   `OpenWinMixer-Portable-<version>.exe`) : PyInstaller, Inno Setup
   (`installer.iss`) et `build_release.cmd`, qui met aussi à jour les liens de
   téléchargement du README.
-- Aucun accès réseau au runtime, sauf un clic sur **Mise à jour**
-  (requête à l'API GitHub et téléchargement de la release).
+- Accès réseau limité à la vérification de mise à jour (au démarrage et sur
+  clic sur **Mise à jour**, requête à l'API GitHub) et au téléchargement de la
+  release après confirmation.
 
 ### Soutenir le projet
 
@@ -293,13 +297,13 @@ stays in the mixer with its volume, before it plays a single sound.
 ### Requirements and launch
 
 **Installer (recommended)**:
-[download `OpenWinMixer-Setup-1.1.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.1.1.exe)
+[download `OpenWinMixer-Setup-1.2.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.0.exe)
 and double-click it. It installs OpenWinMixer for your account (no admin
 rights), adds a Start Menu shortcut and an uninstaller (Settings > Apps). Python
 is not needed.
 
 **Portable build**:
-[download `OpenWinMixer-Portable-1.1.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.1.1.exe)
+[download `OpenWinMixer-Portable-1.2.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.0.exe)
 (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page)
 and double-click it. Nothing to install, Python is not needed.
 
@@ -350,10 +354,12 @@ py -3 -m venv .venv
   others appear only when they have a capture session.
 - **Refresh**: re-reads sessions immediately (otherwise it refreshes
   automatically every 1.8 s).
-- **Update** (bottom right): checks GitHub for a newer version. With the
-  installer, it downloads and runs the new setup; with the portable exe, it
-  replaces `OpenWinMixer.exe` and restarts the app. Nothing is sent until you
-  click this button.
+- **Update** (bottom right): checks GitHub for a newer version. At startup a
+  quick silent check runs: if the app is up to date, nothing appears; otherwise
+  the button shows the new version and a message appears in the status bar.
+  With the installer, it downloads and runs the new setup; with the portable
+  exe, it replaces `OpenWinMixer.exe` and restarts the app. Nothing is
+  installed without confirmation.
 - **Output · Default ▾** (under each app): chooses the output — or the input in
   Inputs mode — that Windows sends this app's sound to. “Default” follows the
   Windows default output, whose name is shown in parentheses. Needs Windows 10
@@ -455,8 +461,8 @@ These files stay on the computer and are not versioned.
   `OpenWinMixer-Portable-<version>.exe`): PyInstaller, Inno Setup
   (`installer.iss`) and `build_release.cmd`, which also updates the README
   download links.
-- No network access at runtime, except a click on **Update** (GitHub API
-  request and release download).
+- Network access limited to the update check (at startup and on an **Update**
+  click, GitHub API request) and the release download after confirmation.
 
 ### Support the project
 

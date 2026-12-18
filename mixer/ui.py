@@ -548,6 +548,9 @@ class MixerApp:
         self._update_busy = False
         self._update_queue: queue.Queue = queue.Queue()
         self._update_poll_job = None
+        self._startup_check_job = None
+        self._startup_check_pending = False
+        self._pending_update: dict | None = None
         self._refreshing = False
         self._save_job = None
         self._meter_job = None
@@ -566,6 +569,9 @@ class MixerApp:
         self.refresh()
         self._meter_job = self.root.after(90, self._meter_tick)
         self._refresh_job = self.root.after(1800, self._auto_refresh)
+        self._startup_check_job = self.root.after(
+            1500, self._startup_update_check
+        )
         self.root.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
         self.root.report_callback_exception = self._on_tk_error
         try:
@@ -1254,8 +1260,27 @@ class MixerApp:
         self._update_busy = busy
         self.update_btn.set_enabled(not busy)
 
+    def _startup_update_check(self) -> None:
+        """Vérification silencieuse au démarrage (aucune fenêtre si à jour)."""
+        self._startup_check_job = None
+        if self._update_busy or self._startup_check_pending:
+            return
+        self._startup_check_pending = True
+
+        def worker() -> None:
+            try:
+                info = updater.fetch_latest_release(timeout=6.0)
+                self._update_queue.put(("startup", info))
+            except Exception:
+                self._update_queue.put(("startup_error", ""))
+
+        self._start_update_worker(worker)
+
     def _check_update(self) -> None:
         if self._update_busy:
+            return
+        if self._pending_update is not None:
+            self._on_update_checked(self._pending_update)
             return
         self._set_update_busy(True)
         self._set_notice("Recherche de mise à jour…", 30.0)
@@ -1285,7 +1310,7 @@ class MixerApp:
             pass
         except tk.TclError:
             return
-        if self._update_busy:
+        if self._update_busy or self._startup_check_pending:
             try:
                 self._update_poll_job = self.root.after(
                     100, self._poll_update
@@ -1294,7 +1319,12 @@ class MixerApp:
                 pass
 
     def _handle_update_event(self, kind: str, payload) -> None:
-        if kind == "error":
+        if kind == "startup_error":
+            self._startup_check_pending = False
+        elif kind == "startup":
+            self._startup_check_pending = False
+            self._on_startup_update(payload)
+        elif kind == "error":
             self._set_update_busy(False)
             self._set_notice("")
             messagebox.showerror(
@@ -1305,18 +1335,30 @@ class MixerApp:
         elif kind == "downloaded":
             self._on_update_downloaded(payload)
 
+    def _on_startup_update(self, info: dict) -> None:
+        latest = str(info.get("version") or "")
+        if not updater.is_newer(latest, __version__):
+            return
+        self._pending_update = info
+        self.update_btn.set_text(f"Mise à jour {latest}")
+        self._set_notice(f"Mise à jour disponible : {latest}", 12.0)
+
     def _on_update_checked(self, info: dict) -> None:
         self._set_update_busy(False)
         self._set_notice("")
         latest = str(info.get("version") or "")
         current = __version__
         if not updater.is_newer(latest, current):
+            self._pending_update = None
+            self.update_btn.set_text("Mise à jour")
             messagebox.showinfo(
                 "Mise à jour",
                 f"OpenWinMixer est à jour (version {current}).",
                 parent=self.root,
             )
             return
+        self._pending_update = info
+        self.update_btn.set_text(f"Mise à jour {latest}")
         mode = updater.install_mode()
         page = str(info.get("html_url") or updater.RELEASES_PAGE)
         if mode == "source":
@@ -1707,6 +1749,7 @@ class MixerApp:
             self._meter_job,
             self._refresh_job,
             self._update_poll_job,
+            self._startup_check_job,
         ):
             if job is not None:
                 try:
@@ -1715,6 +1758,7 @@ class MixerApp:
                     pass
         self._save_job = self._meter_job = self._refresh_job = None
         self._update_poll_job = None
+        self._startup_check_job = None
         self.config.save()
         if self.tray is not None:
             self.tray.destroy()
