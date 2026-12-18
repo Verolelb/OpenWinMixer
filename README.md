@@ -54,7 +54,14 @@ qu'elle ne joue le moindre son.
 
 ### Prérequis et lancement
 
-Prérequis : Windows 10/11 et Python 3.10 ou plus récent.
+**Version prête à l'emploi (recommandée)** : télécharge `OpenWinMixer.exe` sur
+la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases), puis
+double-clique dessus. Rien à installer, Python n'est pas nécessaire. Windows
+peut afficher un avertissement SmartScreen au premier lancement (l'exécutable
+n'est pas signé) : clique sur « Informations complémentaires » puis « Exécuter
+quand même ».
+
+**Depuis les sources** : Windows 10/11 et Python 3.10 ou plus récent.
 
 1. Double-clique sur **`OpenWinMixer.cmd`**.
 2. Au premier lancement, `setup.cmd` crée l'environnement `.venv` et installe
@@ -115,6 +122,34 @@ L'interface est actuellement en **français**.
 
 Les applications terminées disparaissent d'elles-mêmes ; les applications
 épinglées restent en « en attente d'audio ».
+
+### Comparé au mélangeur Windows et à EarTrumpet
+
+Le **mélangeur de Windows** (Paramètres > Son > Mélangeur de volume) règle le
+volume et la sortie de chaque application, mais seulement quand elle joue un
+son. Il ne propose ni épinglage, ni volume par application sur les entrées, ni
+mini mixer.
+
+**EarTrumpet** (Microsoft Store) est la référence : volume et mute par
+application, déplacement d'une application vers une autre sortie, changement
+de sortie par défaut et raccourcis clavier. Il est plus mature et traduit en
+plus de langues.
+
+OpenWinMixer vise un autre usage :
+
+- il affiche **toutes** les sessions, même inactives, et sur **toutes** les
+  sorties ;
+- il **épingle** une application silencieuse pour garder son volume à portée ;
+- il règle le **volume par application sur les entrées** (micros) ;
+- il propose un **mini mixer flottant** redimensionnable, toujours au premier
+  plan si on le souhaite ;
+- il s'utilise sans rien installer : un seul `.exe`, et l'interface est en
+  français.
+
+Limites honnêtes : OpenWinMixer n'a **pas** de raccourcis clavier globaux, pas
+d'égaliseur ni d'effets, pas de changement de sortie par défaut en un clic, et
+l'exécutable n'est pas signé. Pour ces usages, EarTrumpet reste le meilleur
+choix ; les deux peuvent cohabiter.
 
 ### Icône, barre des tâches et zone de notification
 
@@ -181,8 +216,9 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
 
 ### Soutenir le projet
 
-Le bouton **☕ Buy me a coffee** en haut de ce README, et le même bouton dans
-l'en-tête de l'application, permettent de soutenir le projet via PayPal.
+Si OpenWinMixer vous rend service, le bouton **☕ Buy me a coffee** en haut de
+ce README, et le même bouton dans l'en-tête de l'application, permettent de
+soutenir le projet via PayPal.
 
 ### Auteur
 
@@ -221,7 +257,13 @@ stays in the mixer with its volume, before it plays a single sound.
 
 ### Requirements and launch
 
-Requirements: Windows 10/11 and Python 3.10 or newer.
+**Ready-to-use build (recommended)**: download `OpenWinMixer.exe` from the
+[Releases](https://github.com/Verolelb/OpenWinMixer/releases) page and
+double-click it. Nothing to install, Python is not needed. Windows may show a
+SmartScreen warning on the first launch (the executable is not signed): click
+“More info” then “Run anyway”.
+
+**From source**: Windows 10/11 and Python 3.10 or newer.
 
 1. Double-click **`OpenWinMixer.cmd`**.
 2. On first launch, `setup.cmd` creates the `.venv` environment and installs
@@ -275,6 +317,29 @@ py -3 -m venv .venv
 </p>
 
 Closed apps disappear on their own; pinned apps remain as “waiting for audio”.
+
+### Compared with the Windows mixer and EarTrumpet
+
+The **Windows mixer** (Settings > Sound > Volume mixer) adjusts each app's
+volume and output device, but only while the app is playing sound. It has no
+pinning, no per-app volume on inputs and no mini mixer.
+
+**EarTrumpet** (Microsoft Store) is the reference: per-app volume and mute,
+moving an app to another output, default output switching and keyboard
+shortcuts. It is more mature and translated into more languages.
+
+OpenWinMixer targets a different use:
+
+- it lists **every** session, even inactive ones, on **every** output;
+- it **pins** a silent app to keep its volume within reach;
+- it sets **per-app volume on inputs** (microphones);
+- it has a resizable **floating mini mixer**, always on top if you want;
+- nothing to install: a single `.exe`, with a French interface.
+
+Honest limits: OpenWinMixer has **no** global keyboard shortcuts, no equalizer
+or effects, no one-click default output switching, and its executable is not
+signed. For those uses, EarTrumpet remains the best pick; both can run
+together.
 
 ### Icon, taskbar and notification area
 
@@ -336,8 +401,9 @@ These files stay on the computer and are not versioned.
 
 ### Support the project
 
-The **☕ Buy me a coffee** button at the top of this README, and the same button
-in the app header, let you support the project through PayPal.
+If OpenWinMixer is useful to you, the **☕ Buy me a coffee** button at the top of
+this README, and the same button in the app header, let you support the
+project through PayPal.
 
 ### Author
 
