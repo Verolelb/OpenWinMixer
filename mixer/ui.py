@@ -5,13 +5,16 @@ from __future__ import annotations
 import base64
 import ctypes
 import os
+import queue
 import sys
+import threading
 import time
 import traceback
 import tkinter as tk
 import webbrowser
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
+from . import __version__, updater
 from .audio import (
     ALL_DEVICES,
     FLOW_CAPTURE,
@@ -542,6 +545,9 @@ class MixerApp:
         self._error = ""
         self._notice = ""
         self._notice_until = 0.0
+        self._update_busy = False
+        self._update_queue: queue.Queue = queue.Queue()
+        self._update_poll_job = None
         self._refreshing = False
         self._save_job = None
         self._meter_job = None
@@ -884,6 +890,19 @@ class MixerApp:
             anchor="w",
         )
         self.status_left.pack(side="left")
+        self.update_btn = PillButton(
+            status,
+            "Mise à jour",
+            self._check_update,
+            bg=BG,
+            fill=PANEL,
+            hover="#2c313d",
+            fg=MUTED,
+            height=24,
+            padx=10,
+            font=("Segoe UI Semibold", 8),
+        )
+        self.update_btn.pack(side="right", padx=(10, 0))
         self.status_right = tk.Label(
             status,
             text="",
@@ -892,7 +911,7 @@ class MixerApp:
             font=("Segoe UI", 8),
             anchor="e",
         )
-        self.status_right.pack(side="right")
+        self.status_right.pack(side="right", padx=(10, 0))
 
         self.list = ScrollFrame(self.root, BG)
         self.list.pack(fill="both", expand=True, padx=8, pady=(0, 2))
@@ -1226,6 +1245,163 @@ class MixerApp:
         self._notice_until = time.monotonic() + 4.0
         self.refresh()
 
+    def _set_notice(self, text: str, seconds: float = 5.0) -> None:
+        self._notice = text
+        self._notice_until = time.monotonic() + seconds if text else 0.0
+        self._update_status()
+
+    def _set_update_busy(self, busy: bool) -> None:
+        self._update_busy = busy
+        self.update_btn.set_enabled(not busy)
+
+    def _check_update(self) -> None:
+        if self._update_busy:
+            return
+        self._set_update_busy(True)
+        self._set_notice("Recherche de mise à jour…", 30.0)
+        self._start_update_worker(self._update_check_worker)
+
+    def _start_update_worker(self, worker) -> None:
+        threading.Thread(target=worker, daemon=True).start()
+        if self._update_poll_job is None:
+            self._update_poll_job = self.root.after(100, self._poll_update)
+
+    def _update_check_worker(self) -> None:
+        try:
+            info = updater.fetch_latest_release()
+            self._update_queue.put(("checked", info))
+        except Exception as exc:
+            self._update_queue.put(
+                ("error", f"Vérification impossible : {exc}")
+            )
+
+    def _poll_update(self) -> None:
+        self._update_poll_job = None
+        try:
+            while True:
+                kind, payload = self._update_queue.get_nowait()
+                self._handle_update_event(kind, payload)
+        except queue.Empty:
+            pass
+        except tk.TclError:
+            return
+        if self._update_busy:
+            try:
+                self._update_poll_job = self.root.after(
+                    100, self._poll_update
+                )
+            except tk.TclError:
+                pass
+
+    def _handle_update_event(self, kind: str, payload) -> None:
+        if kind == "error":
+            self._set_update_busy(False)
+            self._set_notice("")
+            messagebox.showerror(
+                "Mise à jour", str(payload), parent=self.root
+            )
+        elif kind == "checked":
+            self._on_update_checked(payload)
+        elif kind == "downloaded":
+            self._on_update_downloaded(payload)
+
+    def _on_update_checked(self, info: dict) -> None:
+        self._set_update_busy(False)
+        self._set_notice("")
+        latest = str(info.get("version") or "")
+        current = __version__
+        if not updater.is_newer(latest, current):
+            messagebox.showinfo(
+                "Mise à jour",
+                f"OpenWinMixer est à jour (version {current}).",
+                parent=self.root,
+            )
+            return
+        mode = updater.install_mode()
+        page = str(info.get("html_url") or updater.RELEASES_PAGE)
+        if mode == "source":
+            if messagebox.askyesno(
+                "Mise à jour",
+                f"Une nouvelle version est disponible : {latest}.\n"
+                f"Version actuelle : {current}.\n\n"
+                "La mise à jour automatique fonctionne avec l'installateur "
+                "ou l'exe portable.\nOuvrir la page GitHub Releases ?",
+                parent=self.root,
+            ):
+                try:
+                    webbrowser.open(page)
+                except Exception:
+                    pass
+            return
+        asset_name = (
+            updater.SETUP_ASSET
+            if mode == "setup"
+            else updater.PORTABLE_ASSET
+        )
+        asset = (info.get("assets") or {}).get(asset_name)
+        if not asset or not asset.get("url"):
+            messagebox.showerror(
+                "Mise à jour",
+                f"Le fichier {asset_name} est absent de cette version.",
+                parent=self.root,
+            )
+            return
+        if mode == "setup":
+            action = (
+                "Télécharger et installer la mise à jour maintenant ?\n\n"
+                "OpenWinMixer va se fermer, s'installer puis redémarrer."
+            )
+        else:
+            action = (
+                "Télécharger et remplacer ce fichier OpenWinMixer.exe ?\n\n"
+                "L'application va se fermer, remplacer son exécutable "
+                "puis redémarrer."
+            )
+        if not messagebox.askyesno(
+            "Mise à jour",
+            f"Une nouvelle version est disponible : {latest}.\n"
+            f"Version actuelle : {current}.\n\n{action}",
+            parent=self.root,
+        ):
+            return
+        self._set_update_busy(True)
+        self._set_notice("Téléchargement de la mise à jour…", 300.0)
+
+        def worker() -> None:
+            try:
+                path = updater.download_asset(asset)
+                self._update_queue.put(
+                    ("downloaded", {"path": path, "mode": mode})
+                )
+            except Exception as exc:
+                self._update_queue.put(
+                    ("error", f"Téléchargement impossible : {exc}")
+                )
+
+        self._start_update_worker(worker)
+
+    def _on_update_downloaded(self, payload: dict) -> None:
+        try:
+            if payload.get("mode") == "setup":
+                updater.launch_installer_update(str(payload.get("path")))
+            else:
+                updater.launch_portable_update(
+                    str(payload.get("path")), sys.executable
+                )
+        except Exception as exc:
+            self._set_update_busy(False)
+            self._set_notice("")
+            messagebox.showerror(
+                "Mise à jour", f"Mise à jour impossible : {exc}", parent=self.root
+            )
+            return
+        self._set_notice("Installation de la mise à jour…", 30.0)
+        try:
+            self.root.update_idletasks()
+        except tk.TclError:
+            pass
+        self.root.after(700, self.quit_app)
+
     def _volume_changed(self, key: str, value: float) -> None:
         self.backend.set_volume(key, value)
         self._schedule_save()
@@ -1523,13 +1699,19 @@ class MixerApp:
 
     def _on_close(self) -> None:
         self.mini = None
-        for job in (self._save_job, self._meter_job, self._refresh_job):
+        for job in (
+            self._save_job,
+            self._meter_job,
+            self._refresh_job,
+            self._update_poll_job,
+        ):
             if job is not None:
                 try:
                     self.root.after_cancel(job)
                 except Exception:
                     pass
         self._save_job = self._meter_job = self._refresh_job = None
+        self._update_poll_job = None
         self.config.save()
         if self.tray is not None:
             self.tray.destroy()

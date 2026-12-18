@@ -123,6 +123,10 @@ L'interface est actuellement en **français**.
   capture.
 - **Actualiser** : relit immédiatement les sessions (sinon rafraîchissement
   automatique toutes les 1,8 s).
+- **Mise à jour** (en bas à droite) : vérifie sur GitHub s'il existe une version
+  plus récente. Avec l'installateur, elle télécharge et lance le nouveau setup ;
+  avec l'exe portable, elle remplace `OpenWinMixer.exe` puis relance
+  l'application. Rien n'est envoyé sans un clic sur ce bouton.
 - **Sortie · Par défaut ▾** (sous chaque application) : choisit la sortie — ou
   l'entrée en mode Entrées — vers laquelle Windows envoie le son de cette
   application. « Par défaut » suit la sortie par défaut de Windows, dont le nom
@@ -234,7 +238,8 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
 - Icône de notification native via `Shell_NotifyIconW`, sans dépendance
   supplémentaire.
 - Installateur Windows avec Inno Setup (`installer.iss`, `build_installer.cmd`).
-- Aucun accès réseau au runtime.
+- Aucun accès réseau au runtime, sauf un clic sur **Mise à jour**
+  (requête à l'API GitHub et téléchargement de la release).
 
 ### Soutenir le projet
 
@@ -342,6 +347,10 @@ py -3 -m venv .venv
   others appear only when they have a capture session.
 - **Refresh**: re-reads sessions immediately (otherwise it refreshes
   automatically every 1.8 s).
+- **Update** (bottom right): checks GitHub for a newer version. With the
+  installer, it downloads and runs the new setup; with the portable exe, it
+  replaces `OpenWinMixer.exe` and restarts the app. Nothing is sent until you
+  click this button.
 - **Output · Default ▾** (under each app): chooses the output — or the input in
   Inputs mode — that Windows sends this app's sound to. “Default” follows the
   Windows default output, whose name is shown in parentheses. Needs Windows 10
@@ -440,7 +449,8 @@ These files stay on the computer and are not versioned.
 - Native notification icon through `Shell_NotifyIconW`, with no extra
   dependency.
 - Windows installer built with Inno Setup (`installer.iss`, `build_installer.cmd`).
-- No network access at runtime.
+- No network access at runtime, except a click on **Update** (GitHub API
+  request and release download).
 
 ### Support the project
 
