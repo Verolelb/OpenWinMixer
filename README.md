@@ -220,6 +220,11 @@ Si OpenWinMixer vous rend service, le bouton **☕ Buy me a coffee** en haut de
 ce README, et le même bouton dans l'en-tête de l'application, permettent de
 soutenir le projet via PayPal.
 
+### Licence
+
+[MIT](LICENSE) — utilise, modifie et partage librement, en gardant le nom de
+l'auteur et la licence.
+
 ### Auteur
 
 [Verolelb](https://github.com/Verolelb)
@@ -404,6 +409,11 @@ These files stay on the computer and are not versioned.
 If OpenWinMixer is useful to you, the **☕ Buy me a coffee** button at the top of
 this README, and the same button in the app header, let you support the
 project through PayPal.
+
+### License
+
+[MIT](LICENSE) — use, modify and share freely, keeping the author's name and
+the license.
 
 ### Author
 
