@@ -323,20 +323,24 @@ class AudioBackend:
                     handles[handle.key].append(handle)
 
         self._all_handles = dict(handles)
-        if self.flow == FLOW_RENDER:
-            live = {
-                (handle.key, handle.pid, handle.device_id)
-                for group in self._all_handles.values()
-                for handle in group
-            }
-            self._restored &= live
-            self._restore_pinned()
-            for key, entry in self.config.pinned.items():
-                group = self._all_handles.get(key)
+        pinned_map = self.config.pinned_for(self.flow)
+        live = {
+            (handle.key, handle.pid, handle.device_id)
+            for group in self._all_handles.values()
+            for handle in group
+        }
+        self._restored &= live
+        self._restore_pinned(pinned_map)
+        for key, entry in pinned_map.items():
+            group = self._all_handles.get(key)
+            if not group:
+                continue
+            if self.flow == FLOW_CAPTURE:
+                group = [h for h in group if not h.is_system]
                 if not group:
                     continue
-                entry["volume"] = max(h.volume_value for h in group)
-                entry["muted"] = all(h.muted for h in group)
+            entry["volume"] = max(h.volume_value for h in group)
+            entry["muted"] = all(h.muted for h in group)
 
         filtered: dict[str, list[SessionHandle]] = {}
         for key, group in self._all_handles.items():
@@ -407,9 +411,9 @@ class AudioBackend:
         except Exception:
             return None
 
-    def _restore_pinned(self) -> None:
+    def _restore_pinned(self, pinned_map: dict[str, dict]) -> None:
         for key, group in self._all_handles.items():
-            entry = self.config.pinned.get(key)
+            entry = pinned_map.get(key)
             if not entry:
                 continue
             volume = max(0.0, min(1.0, float(entry.get("volume", 1.0))))
@@ -432,13 +436,13 @@ class AudioBackend:
         default_name = self.device_name(
             self.flow, self.default_device_id(self.flow)
         )
+        pinned_map = self.config.pinned_for(self.flow)
+        hidden = self.config.hidden.get(self.flow, {})
         for key, group in filtered.items():
+            if key in hidden:
+                continue
             first = group[0]
-            entry = (
-                self.config.pinned.get(key)
-                if self.flow == FLOW_RENDER
-                else None
-            )
+            entry = pinned_map.get(key)
             display_name = first.name
             if entry is not None and entry.get("name"):
                 display_name = str(entry["name"])
@@ -452,7 +456,7 @@ class AudioBackend:
                 volume=max((h.volume_value for h in group), default=1.0),
                 muted=all(h.muted for h in group),
                 active=any(h.state == 1 for h in group),
-                pinned=key in self.config.pinned,
+                pinned=key in pinned_map,
                 device_names=tuple(sorted({h.device_name for h in group})),
                 pids=tuple(sorted({h.pid for h in group if h.pid})),
                 route_device_id=route_id,
@@ -474,10 +478,9 @@ class AudioBackend:
         channel = self._channels.get(key)
         if channel is not None:
             channel.volume = value
-        if self.flow == FLOW_RENDER:
-            entry = self.config.pinned.get(key)
-            if entry is not None:
-                entry["volume"] = value
+        entry = self.config.pinned_for(self.flow).get(key)
+        if entry is not None:
+            entry["volume"] = value
 
     def set_mute(self, key: str, muted: bool) -> None:
         for handle in self._all_handles.get(key, []):
@@ -490,38 +493,48 @@ class AudioBackend:
         channel = self._channels.get(key)
         if channel is not None:
             channel.muted = bool(muted)
-        if self.flow == FLOW_RENDER:
-            entry = self.config.pinned.get(key)
-            if entry is not None:
-                entry["muted"] = bool(muted)
+        entry = self.config.pinned_for(self.flow).get(key)
+        if entry is not None:
+            entry["muted"] = bool(muted)
 
     def peak(self, key: str) -> float:
-        channel = self._channels.get(key)
-        if channel is None:
-            return 0.0
         best = 0.0
-        for handle in channel.handles:
+        for handle in self._all_handles.get(key, []):
             best = max(best, handle.peak())
         return best
 
     # ------------------------------------------------------------------ lecture
     def channels(self) -> list[Channel]:
         """Tranches actives + applications épinglées en attente de son."""
+        hidden = self.config.hidden.get(self.flow, {})
         if self.flow == FLOW_CAPTURE:
-            return [c for c in self._channels.values() if not c.is_system]
-        result = list(self._channels.values())
-        known = set(self._channels)
-        for key, entry in self.config.pinned.items():
-            if key in known or key == SYSTEM_KEY:
+            result = [
+                c
+                for c in self._channels.values()
+                if not c.is_system and c.key not in hidden
+            ]
+        else:
+            result = [
+                c for c in self._channels.values() if c.key not in hidden
+            ]
+        known = {c.key for c in result}
+        pinned_map = self.config.pinned_for(self.flow)
+        for key, entry in pinned_map.items():
+            if key in known or key in hidden or key == SYSTEM_KEY:
                 continue
             group = self._all_handles.get(key, [])
             if group:
-                volume = max(h.volume_value for h in group)
-                muted = all(h.muted for h in group)
-                active = any(h.state == 1 for h in group)
-                devices = tuple(sorted({h.device_name for h in group}))
-                pids = tuple(sorted({h.pid for h in group if h.pid}))
-            else:
+                if self.flow == FLOW_CAPTURE:
+                    group = [h for h in group if not h.is_system]
+                if group:
+                    volume = max(h.volume_value for h in group)
+                    muted = all(h.muted for h in group)
+                    active = any(h.state == 1 for h in group)
+                    devices = tuple(sorted({h.device_name for h in group}))
+                    pids = tuple(sorted({h.pid for h in group if h.pid}))
+                else:
+                    group = []
+            if not group:
                 volume = max(
                     0.0, min(1.0, float(entry.get("volume", 1.0)))
                 )
@@ -580,7 +593,7 @@ class AudioBackend:
                 volume=max(h.volume_value for h in group),
                 muted=all(h.muted for h in group),
                 active=any(h.state == 1 for h in group),
-                pinned=key in self.config.pinned,
+                pinned=key in self.config.pinned_for(self.flow),
                 device_names=tuple(
                     sorted({h.device_name for h in group})
                 ),

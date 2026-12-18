@@ -370,6 +370,10 @@ class IconButton(tk.Canvas):
                     outline=color,
                     width=2,
                 )
+        elif self.kind == "remove":
+            color = TEXT if (self._hover and enabled) else (MUTED if enabled else DIM)
+            self.create_line(8, 8, 20, 21, fill=color, width=2, capstyle="round")
+            self.create_line(20, 8, 8, 21, fill=color, width=2, capstyle="round")
         elif self.kind == "refresh":
             color = TEXT if enabled else DIM
             self.create_arc(

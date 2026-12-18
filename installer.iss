@@ -3,7 +3,7 @@
 ; Nécessite dist\OpenWinMixer.exe (PyInstaller).
 
 #define MyAppName "OpenWinMixer"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "Verolelb"
 #define MyAppURL "https://github.com/Verolelb/OpenWinMixer"
 #define MyAppExeName "OpenWinMixer.exe"
@@ -17,7 +17,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}/releases
-VersionInfoVersion=1.0.1.0
+VersionInfoVersion=1.0.2.0
 VersionInfoDescription=OpenWinMixer Setup
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}

@@ -39,6 +39,7 @@ from .widgets import (
     Slider,
 )
 from .wininfo import (
+    WindowApp,
     app_display_name,
     apply_app_icon,
     bundled_icon_png,
@@ -97,6 +98,7 @@ class ChannelRow(tk.Frame):
         on_mute,
         on_pin,
         on_route,
+        on_remove,
     ) -> None:
         super().__init__(
             master,
@@ -112,6 +114,7 @@ class ChannelRow(tk.Frame):
         self._on_mute = on_mute
         self._on_pin = on_pin
         self._on_route = on_route
+        self._on_remove = on_remove
         self._route_shown = False
         self._volume = 1.0
         self._muted = False
@@ -197,7 +200,9 @@ class ChannelRow(tk.Frame):
         self.mute_btn = IconButton(self, "mute", self._toggle_mute, bg=ROW)
         self.mute_btn.grid(row=0, column=4, rowspan=2, padx=(0, 2))
         self.pin_btn = IconButton(self, "pin", self._toggle_pin, bg=ROW)
-        self.pin_btn.grid(row=0, column=5, rowspan=2, padx=(0, 10))
+        self.pin_btn.grid(row=0, column=5, rowspan=2, padx=(0, 2))
+        self.remove_btn = IconButton(self, "remove", self._remove, bg=ROW)
+        self.remove_btn.grid(row=0, column=6, rowspan=2, padx=(0, 12))
 
     # ------------------------------------------------------------------ update
     def update_channel(
@@ -224,6 +229,10 @@ class ChannelRow(tk.Frame):
             self.pin_btn.grid_remove()
         else:
             self.pin_btn.grid()
+        if channel.is_system:
+            self.remove_btn.grid_remove()
+        else:
+            self.remove_btn.grid()
 
         if not self.slider.dragging:
             self._volume = channel.volume
@@ -305,6 +314,9 @@ class ChannelRow(tk.Frame):
     def _toggle_pin(self) -> None:
         self._on_pin(self.key)
 
+    def _remove(self) -> None:
+        self._on_remove(self.key)
+
     def bind_wheel(self, handler) -> None:
         def bind(widget) -> None:
             widget.bind("<MouseWheel>", handler, add="+")
@@ -333,6 +345,7 @@ class AddAppDialog(tk.Toplevel):
         self.configure(bg=BG)
         self.resizable(False, True)
         self.transient(app.root)
+        self.flow = app.flow
         self._apps: list = []
         self._visible: list = []
 
@@ -346,12 +359,19 @@ class AddAppDialog(tk.Toplevel):
             fg=TEXT,
             font=("Segoe UI Semibold", 15),
         ).pack(anchor="w")
-        tk.Label(
-            container,
-            text=(
+        if self.flow == FLOW_CAPTURE:
+            description = (
+                "Choisissez une application ouverte : elle restera dans la table, "
+                "même quand elle n'utilise pas le micro, avec le volume que vous réglez."
+            )
+        else:
+            description = (
                 "Choisissez une application ouverte : elle restera dans la table, "
                 "même quand elle ne joue aucun son, avec le volume que vous réglez."
-            ),
+            )
+        tk.Label(
+            container,
+            text=description,
             bg=BG,
             fg=MUTED,
             font=("Segoe UI", 9),
@@ -429,8 +449,25 @@ class AddAppDialog(tk.Toplevel):
 
         self.bind("<Escape>", lambda _event: self.destroy())
 
-        pinned = set(self.app.config.pinned)
-        self._apps = [a for a in visible_apps() if a.exe.lower() not in pinned]
+        pinned = set(self.app.config.pinned_for(self.flow))
+        hidden = self.app.config.hidden.get(self.flow, {})
+        hidden_keys = set(hidden)
+        apps: list[WindowApp] = []
+        seen: set[str] = set()
+        for key, entry in hidden.items():
+            exe = str(entry.get("exe") or "")
+            name = str(entry.get("name") or exe or key)
+            apps.append(WindowApp(name=name, exe=exe or key, title=name, pid=0))
+            seen.add((exe or key).lower())
+        for item in visible_apps():
+            low = item.exe.lower()
+            if low in seen:
+                continue
+            if low in pinned and low not in hidden_keys:
+                continue
+            apps.append(item)
+            seen.add(low)
+        self._apps = apps
         self._filter()
 
         self.update_idletasks()
@@ -477,7 +514,7 @@ class AddAppDialog(tk.Toplevel):
         if not selection or selection[0] >= len(self._visible):
             return
         item = self._visible[selection[0]]
-        self.app.pin_app(item.exe, item.name)
+        self.app.pin_app(item.exe, item.name, self.flow)
         self.destroy()
 
 
@@ -928,21 +965,19 @@ class MixerApp:
             text=(
                 "Épinglez une app pour la garder même sans son"
                 if render
-                else "Applis qui utilisent une entrée audio"
+                else "Épinglez une app pour la garder même sans micro"
             )
         )
+        if not self.add_button.winfo_manager():
+            self.add_button.pack(side="right", before=self.mini_button)
+        if not self.empty_add.winfo_manager():
+            self.empty_add.pack()
         if render:
-            if not self.add_button.winfo_manager():
-                self.add_button.pack(side="right", before=self.mini_button)
-            if not self.empty_add.winfo_manager():
-                self.empty_add.pack()
             if not self.default_btn.winfo_manager():
                 self.default_btn.pack(
                     side="left", padx=(8, 0), after=self.device_combo
                 )
         else:
-            self.add_button.pack_forget()
-            self.empty_add.pack_forget()
             self.default_btn.pack_forget()
 
     # ------------------------------------------------------------------ refresh
@@ -1012,7 +1047,7 @@ class MixerApp:
             ),
         )
         show_device = self.device_filter == ALL_DEVICES
-        allow_pin = self.flow == FLOW_RENDER
+        allow_pin = True
         if signature != self._signature:
             self._rebuild(channels, show_device, allow_pin)
             self._signature = signature
@@ -1055,6 +1090,7 @@ class MixerApp:
                 self._mute_toggled,
                 self._pin_toggled,
                 self._open_route_menu,
+                self._remove_channel,
             )
             row.update_channel(
                 channel,
@@ -1082,7 +1118,8 @@ class MixerApp:
                 body = (
                     "Lance un appel, Discord ou un enregistrement : les "
                     "applications qui captent le son apparaîtront ici avec "
-                    "leur propre volume."
+                    "leur propre volume. Tu peux aussi épingler une application "
+                    "ouverte pour la garder dans la table."
                 )
             else:
                 title = "Aucune entrée audio détectée"
@@ -1201,8 +1238,10 @@ class MixerApp:
         self.config.save()
 
     def _pin_toggled(self, key: str) -> None:
-        if key in self.config.pinned:
-            self.config.unpin(key)
+        flow = self.flow
+        pinned_map = self.config.pinned_for(flow)
+        if key in pinned_map:
+            self.config.unpin(key, flow)
         else:
             channel = self.backend.get_channel(key)
             if channel is None:
@@ -1213,7 +1252,24 @@ class MixerApp:
                 channel.exe,
                 channel.volume,
                 channel.muted,
+                flow,
             )
+        self.config.save()
+        self.refresh()
+
+    def _remove_channel(self, key: str) -> None:
+        flow = self.flow
+        channel = self.backend.get_channel(key)
+        if channel is not None and channel.is_system:
+            return
+        entry = self.config.pinned_for(flow).get(key)
+        name = (entry or {}).get("name") or (
+            channel.name if channel is not None else key
+        )
+        exe = (entry or {}).get("exe") or (
+            channel.exe if channel is not None else ""
+        )
+        self.config.hide(flow, key, str(name), str(exe))
         self.config.save()
         self.refresh()
 
@@ -1275,12 +1331,26 @@ class MixerApp:
             self._error = problem
             self._update_status()
 
-    def pin_app(self, exe: str, name: str) -> None:
+    def pin_app(self, exe: str, name: str, flow: str | None = None) -> None:
+        flow = flow or self.flow
         key = exe.lower()
-        channel = self.backend.get_channel(key)
-        volume = channel.volume if channel is not None else 1.0
-        muted = channel.muted if channel is not None else False
-        self.config.pin(key, name, exe, volume, muted)
+        self.config.unhide(flow, key)
+        pinned_map = self.config.pinned_for(flow)
+        existing = pinned_map.get(key)
+        channel = (
+            self.backend.get_channel(key) if flow == self.flow else None
+        )
+        if existing is not None:
+            volume = float(existing.get("volume", 1.0))
+            muted = bool(existing.get("muted", False))
+            name = str(existing.get("name") or name)
+        elif channel is not None:
+            volume = channel.volume
+            muted = channel.muted
+        else:
+            volume = 1.0
+            muted = False
+        self.config.pin(key, name, exe, volume, muted, flow)
         self.config.save()
         self.refresh()
         self.root.after(30, lambda: self.list.canvas.yview_moveto(0.0))

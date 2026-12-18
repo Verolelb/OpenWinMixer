@@ -105,10 +105,12 @@ L'interface est actuellement en **français**.
   session audio et retrouve son volume dès qu'elle en ouvre une. Clique à
   nouveau pour la retirer.
 - **+ Ajouter une application** : liste les applications ouvertes (Discord,
-  Reddit, etc.) et permet de les épingler. Les fenêtres d'un navigateur
-  apparaissent sous le nom de la page (par exemple « Reddit »), avec le nom du
-  navigateur à côté : la tranche règle alors l'audio de ce navigateur, car
-  Windows ne permet pas de séparer ses onglets.
+  Reddit, etc.) et permet de les épingler, en Sorties comme en Entrées. Les
+  fenêtres d'un navigateur apparaissent sous le nom de la page (par exemple
+  « Reddit »), avec le nom du navigateur à côté : la tranche règle alors l'audio
+  de ce navigateur, car Windows ne permet pas de séparer ses onglets.
+- **× sur une piste** : retire la piste de la table sans effacer ses réglages.
+  Elle reste disponible dans **+ Ajouter une application** pour la remettre.
 - **Général** : volume principal de la sortie — ou gain du micro — sélectionné
   (désactivé quand « Toutes les sorties/entrées » est choisi, car il n'y a alors
   pas un périphérique unique à régler).
@@ -116,8 +118,9 @@ L'interface est actuellement en **français**.
   sortie par défaut de Windows. Les applications en **Sortie · Par défaut**
   suivent alors ce périphérique.
 - **Mode Entrées** : chaque application qui utilise le micro apparaît avec son
-  propre curseur, son mute et son VU-mètre. Les applications sans session de
-  capture n'apparaissent pas (elles n'ont pas encore ouvert le micro).
+  propre curseur, son mute et son VU-mètre. Une application épinglée reste
+  visible même sans micro ; les autres n'apparaissent qu'avec une session de
+  capture.
 - **Actualiser** : relit immédiatement les sessions (sinon rafraîchissement
   automatique toutes les 1,8 s).
 - **Sortie · Par défaut ▾** (sous chaque application) : choisit la sortie — ou
@@ -322,9 +325,12 @@ py -3 -m venv .venv
   session and gets its volume back as soon as it opens one. Click again to
   unpin.
 - **+ Add an application**: lists running apps (Discord, Reddit, etc.) so you
-  can pin them. Browser windows appear under the page title (for example
-  “Reddit”), with the browser name next to it: the slider then controls that
-  browser's audio, because Windows cannot split its tabs.
+  can pin them, in both Outputs and Inputs modes. Browser windows appear under
+  the page title (for example “Reddit”), with the browser name next to it: the
+  slider then controls that browser's audio, because Windows cannot split its
+  tabs.
+- **× on a track**: removes the track from the mixer without erasing its
+  settings. It stays available in **+ Add an application** to put it back.
 - **Master**: main volume of the selected output — or microphone gain —
   disabled when “All outputs/inputs” is selected, since there is no single
   device to adjust.
@@ -332,8 +338,8 @@ py -3 -m venv .venv
   Windows default output. Apps set to **Output · Default** then follow that
   device.
 - **Inputs mode**: every app using the microphone appears with its own slider,
-  mute and VU meter. Apps without a capture session are not listed (they have
-  not opened the microphone yet).
+  mute and VU meter. A pinned app stays visible even without a microphone; the
+  others appear only when they have a capture session.
 - **Refresh**: re-reads sessions immediately (otherwise it refreshes
   automatically every 1.8 s).
 - **Output · Default ▾** (under each app): chooses the output — or the input in
