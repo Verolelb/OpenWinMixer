@@ -1333,16 +1333,19 @@ class MixerApp:
                 except Exception:
                     pass
             return
-        asset_name = (
+        asset_kind = (
             updater.SETUP_ASSET
             if mode == "setup"
             else updater.PORTABLE_ASSET
         )
-        asset = (info.get("assets") or {}).get(asset_name)
+        assets = info.get("assets") or {}
+        asset_name = updater.find_asset(assets, asset_kind, latest)
+        asset = assets.get(asset_name) if asset_name else None
         if not asset or not asset.get("url"):
+            wanted = f"{asset_kind}-{latest.lstrip('vV')}.exe"
             messagebox.showerror(
                 "Mise à jour",
-                f"Le fichier {asset_name} est absent de cette version.",
+                f"Le fichier {wanted} est absent de cette version.",
                 parent=self.root,
             )
             return

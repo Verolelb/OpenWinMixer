@@ -10,13 +10,21 @@ if not exist "%ISCC%" (
     exit /b 1
 )
 
+set "VERSION="
+for /f "tokens=3" %%v in ('findstr /b "__version__" mixer\__init__.py') do set "VERSION=%%~v"
+if "%VERSION%"=="" (
+    echo Version introuvable dans mixer\__init__.py.
+    pause
+    exit /b 1
+)
+
 if not exist "dist\OpenWinMixer.exe" (
     echo dist\OpenWinMixer.exe est absent. Construisez d'abord l'executable avec PyInstaller.
     pause
     exit /b 1
 )
 
-"%ISCC%" installer.iss
+"%ISCC%" /DMyAppVersion="%VERSION%" installer.iss
 if errorlevel 1 (
     echo.
     echo La creation de l'installateur a echoue.
@@ -25,6 +33,6 @@ if errorlevel 1 (
 )
 
 echo.
-echo Installateur cree : dist\OpenWinMixer-Setup.exe
+echo Installateur cree : dist\OpenWinMixer-Setup-%VERSION%.exe
 pause
 exit /b 0

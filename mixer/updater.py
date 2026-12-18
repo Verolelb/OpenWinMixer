@@ -16,8 +16,8 @@ RELEASES_API = (
     "https://api.github.com/repos/Verolelb/OpenWinMixer/releases/latest"
 )
 RELEASES_PAGE = "https://github.com/Verolelb/OpenWinMixer/releases"
-SETUP_ASSET = "OpenWinMixer-Setup.exe"
-PORTABLE_ASSET = "OpenWinMixer-Portable.exe"
+SETUP_ASSET = "OpenWinMixer-Setup"
+PORTABLE_ASSET = "OpenWinMixer-Portable"
 INSTALL_REG_KEY = (
     r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
     r"\{0941FCB4-C548-4E51-8BA8-3BC58DF62686}_is1"
@@ -43,6 +43,23 @@ def parse_version(text: str) -> tuple[int, ...]:
 
 def is_newer(latest: str, current: str = __version__) -> bool:
     return parse_version(latest) > parse_version(current)
+
+
+def find_asset(assets: dict, kind: str, version: str) -> str | None:
+    """Nom de l'asset à télécharger (versionné en priorité, sinon ancien nom)."""
+    clean = str(version or "").strip().lstrip("vV")
+    for name in (f"{kind}-{clean}.exe", f"{kind}.exe"):
+        if name in assets:
+            return name
+    prefix = kind.lower()
+    for name in assets:
+        low = name.lower()
+        if not (low.startswith(prefix) and low.endswith(".exe")):
+            continue
+        middle = low[len(prefix) : -4]
+        if not middle or middle.startswith("-"):
+            return name
+    return None
 
 
 def installed_location() -> str:
