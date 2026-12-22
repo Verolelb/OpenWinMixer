@@ -770,18 +770,6 @@ class MixerApp:
         )
         self.top_btn.pack(side="right", padx=(0, 8))
         self.top_btn.set_active(self.always_on_top)
-        self.coffee_button = PillButton(
-            top,
-            "☕  Buy me a coffee",
-            self.open_donate,
-            bg=BG,
-            fill="#f5b942",
-            hover="#ffcc5c",
-            fg="#1b1e25",
-            height=34,
-            padx=14,
-        )
-        self.coffee_button.pack(side="right", padx=(0, 8))
         self.subtitle = tk.Label(
             header,
             text="Toutes les applications qui font du son, sur toutes vos sorties audio",
@@ -909,6 +897,19 @@ class MixerApp:
             font=("Segoe UI Semibold", 8),
         )
         self.update_btn.pack(side="right", padx=(10, 0))
+        self.coffee_button = PillButton(
+            status,
+            "☕  Buy me a coffee",
+            self.open_donate,
+            bg=BG,
+            fill="#2f6df6",
+            hover="#4a80ff",
+            fg="#ffffff",
+            height=24,
+            padx=10,
+            font=("Segoe UI Semibold", 8),
+        )
+        self.coffee_button.pack(side="right", padx=(10, 0))
         self.status_right = tk.Label(
             status,
             text="",

@@ -4,7 +4,7 @@
 
 #define MyAppName "OpenWinMixer"
 #ifndef MyAppVersion
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.2.1"
 #endif
 #define MyAppPublisher "Verolelb"
 #define MyAppURL "https://github.com/Verolelb/OpenWinMixer"

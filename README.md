@@ -13,14 +13,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.0.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.1.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.0.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.2.0.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.1.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.2.1.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
-    <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-f5b942?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
+    <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-2f6df6?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
   </a>
 </p>
 
@@ -61,13 +61,13 @@ qu'elle ne joue le moindre son.
 ### Prérequis et lancement
 
 **Installateur (recommandé)** :
-[télécharge `OpenWinMixer-Setup-1.2.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.0.exe),
+[télécharge `OpenWinMixer-Setup-1.2.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.1.exe),
 puis double-clique dessus. Il installe OpenWinMixer pour ton compte (sans droits
 administrateur), crée un raccourci dans le menu Démarrer et ajoute un
 désinstalleur (Paramètres > Applications). Python n'est pas nécessaire.
 
 **Version portable** :
-[télécharge `OpenWinMixer-Portable-1.2.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.0.exe)
+[télécharge `OpenWinMixer-Portable-1.2.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.1.exe)
 (ou passe par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
 puis double-clique dessus. Rien à installer, Python n'est pas nécessaire.
 
@@ -251,8 +251,8 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
 ### Soutenir le projet
 
 Si OpenWinMixer vous rend service, le bouton **☕ Buy me a coffee** en haut de
-ce README, et le même bouton dans l'en-tête de l'application, permettent de
-soutenir le projet via PayPal.
+ce README, et le même bouton dans la barre du bas de l'application, permettent
+de soutenir le projet via PayPal.
 
 ### Licence
 
@@ -297,13 +297,13 @@ stays in the mixer with its volume, before it plays a single sound.
 ### Requirements and launch
 
 **Installer (recommended)**:
-[download `OpenWinMixer-Setup-1.2.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.0.exe)
+[download `OpenWinMixer-Setup-1.2.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.1.exe)
 and double-click it. It installs OpenWinMixer for your account (no admin
 rights), adds a Start Menu shortcut and an uninstaller (Settings > Apps). Python
 is not needed.
 
 **Portable build**:
-[download `OpenWinMixer-Portable-1.2.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.0.exe)
+[download `OpenWinMixer-Portable-1.2.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.1.exe)
 (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page)
 and double-click it. Nothing to install, Python is not needed.
 
@@ -467,8 +467,8 @@ These files stay on the computer and are not versioned.
 ### Support the project
 
 If OpenWinMixer is useful to you, the **☕ Buy me a coffee** button at the top of
-this README, and the same button in the app header, let you support the
-project through PayPal.
+this README, and the same button in the bottom bar of the app, let you support
+the project through PayPal.
 
 ### License
 
