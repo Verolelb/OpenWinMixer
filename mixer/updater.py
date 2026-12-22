@@ -186,17 +186,20 @@ def _spawn(script_path: str) -> None:
     )
 
 
-def _wait_for_exit(pid: int) -> list[str]:
+def _wait_for_exit(pid: int, tries: int = 40) -> list[str]:
     return [
         "@echo off",
         f'set "OWM_PID={pid}"',
+        "set /a OWM_WAIT=0",
         ":wait",
-        'tasklist /FI "PID eq %OWM_PID%" /NH 2>nul | find "%OWM_PID%" >nul',
-        "if not errorlevel 1 (",
-        "  ping -n 2 127.0.0.1 >nul",
-        "  goto wait",
-        ")",
+        'tasklist /FI "PID eq %OWM_PID%" /NH 2>nul'
+        ' | findstr /C:"%OWM_PID%" >nul 2>&1',
+        "if errorlevel 1 goto gone",
+        "set /a OWM_WAIT+=1",
+        f"if %OWM_WAIT% GEQ {tries} goto gone",
         "ping -n 2 127.0.0.1 >nul",
+        "goto wait",
+        ":gone",
     ]
 
 
@@ -205,7 +208,7 @@ def _quote(path: str) -> str:
 
 
 def launch_installer_update(downloaded: str, install_dir: str = "") -> None:
-    """Après la fermeture de l'app, installe le setup en silence et relance."""
+    """Ferme l'app, installe le setup en silence et la relance."""
     location = (
         install_dir
         or installed_location()
@@ -214,10 +217,22 @@ def launch_installer_update(downloaded: str, install_dir: str = "") -> None:
         )
     )
     app_exe = os.path.join(location, "OpenWinMixer.exe")
+    exe_name = _quote(os.path.basename(app_exe))
     setup = _quote(downloaded)
     exe = _quote(app_exe)
     lines = _wait_for_exit(os.getpid()) + [
-        f'start "" /wait "{setup}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART',
+        "set /a OWM_TRIES=0",
+        ":install",
+        f'taskkill /F /T /IM "{exe_name}" >nul 2>&1',
+        "ping -n 1 127.0.0.1 >nul",
+        f'start "" /wait "{setup}" /VERYSILENT /SUPPRESSMSGBOXES '
+        "/NORESTART /FORCECLOSEAPPLICATIONS",
+        "if not errorlevel 1 goto installed",
+        "set /a OWM_TRIES+=1",
+        "if %OWM_TRIES% GEQ 3 goto installed",
+        "ping -n 2 127.0.0.1 >nul",
+        "goto install",
+        ":installed",
         f'start "" "{exe}"',
         f'del "{setup}" >nul 2>&1',
         '(goto) 2>nul & del "%~f0"',
