@@ -21,6 +21,7 @@ from .audio import (
     FLOW_RENDER,
     AudioBackend,
     Channel,
+    SessionWatcher,
 )
 from .config import Config, log_path
 from .mini import MiniMixer
@@ -218,7 +219,7 @@ class ChannelRow(tk.Frame):
     ) -> None:
         self._system = channel.is_system
         self.name.configure(text=channel.name or "Application")
-        self.sub.configure(text=self._subtitle(channel, show_device))
+        self.sub.configure(text=self._subtitle(channel, show_device, flow))
         self._update_route(channel, flow, show_route)
 
         if channel.is_system:
@@ -244,7 +245,9 @@ class ChannelRow(tk.Frame):
         self._muted = channel.muted
         self.mute_btn.set_active(channel.muted)
         self.pin_btn.set_active(channel.pinned and allow_pin)
-        self.slider.set_enabled(channel.has_session or channel.pinned)
+        # Une application ouverte mais encore silencieuse reste réglable : le
+        # volume choisi est appliqué dès que sa session audio démarre.
+        self.slider.set_enabled(True)
 
     def _update_route(
         self, channel: Channel, flow: str, show_route: bool
@@ -267,7 +270,7 @@ class ChannelRow(tk.Frame):
             self.route_btn.pack(anchor="w", pady=(6, 0))
             self._route_shown = True
 
-    def _subtitle(self, channel: Channel, show_device: bool) -> str:
+    def _subtitle(self, channel: Channel, show_device: bool, flow: str = FLOW_RENDER) -> str:
         parts: list[str] = []
         if channel.is_system:
             parts.append("Sons système Windows")
@@ -293,7 +296,11 @@ class ChannelRow(tk.Frame):
                 "sur " + short_device(" / ".join(channel.device_names))
             )
         else:
-            parts.append("en attente d'audio")
+            parts.append(
+                "en attente de micro"
+                if flow == FLOW_CAPTURE
+                else "en attente d'audio"
+            )
         return "  ·  ".join(parts)
 
     def set_peak(self, level: float) -> None:
@@ -528,6 +535,8 @@ class MixerApp:
         self.root = root
         self.config = Config()
         self.backend = AudioBackend(self.config)
+        self.session_watcher = SessionWatcher()
+        self.session_watcher.start()
         self.flow = FLOW_RENDER
         self.filters = {
             FLOW_RENDER: self.config.device_id
@@ -555,9 +564,11 @@ class MixerApp:
         self._save_job = None
         self._meter_job = None
         self._refresh_job = None
+        self._activity_job = None
         self._window_icon = None
         self._window_icons: list = []
         self._logo_photo = None
+        self._apps_signature = None
         self.tray = None
         self.mini = None
         self.always_on_top = self.config.always_on_top
@@ -568,7 +579,8 @@ class MixerApp:
         self._apply_mode()
         self.refresh()
         self._meter_job = self.root.after(90, self._meter_tick)
-        self._refresh_job = self.root.after(1800, self._auto_refresh)
+        self._refresh_job = self.root.after(1200, self._auto_refresh)
+        self._activity_job = self.root.after(250, self._activity_tick)
         self._startup_check_job = self.root.after(
             1500, self._startup_update_check
         )
@@ -1013,6 +1025,10 @@ class MixerApp:
             return
         self._refreshing = True
         try:
+            try:
+                self.backend.set_open_apps(visible_apps())
+            except Exception:
+                pass
             self.backend.refresh(self.device_filter, self.flow)
             self._error = self.backend.last_error
         except Exception as exc:
@@ -1054,6 +1070,7 @@ class MixerApp:
         channels.sort(
             key=lambda channel: (
                 0 if channel.pinned else 1,
+                0 if channel.has_session else 1,
                 channel.name.casefold(),
             )
         )
@@ -1587,14 +1604,21 @@ class MixerApp:
         except Exception:
             pass
 
+    def _master_target(self) -> str | None:
+        """Périphérique réglé par « Général » : celui affiché, sinon le défaut."""
+        if self.device_filter != ALL_DEVICES:
+            return self.device_filter
+        return self.backend.default_device_id(self.flow)
+
     def _update_master(self) -> None:
-        if self.device_filter == ALL_DEVICES:
+        target = self._master_target()
+        if target is None:
             self.master_slider.set_enabled(False)
             self.master_mute.set_enabled(False)
             self.master_pct.configure(text="—")
             self.master_mute.set_active(False)
             return
-        state = self.backend.master(self.device_filter)
+        state = self.backend.master(target)
         if state is None:
             self.master_slider.set_enabled(False)
             self.master_mute.set_enabled(False)
@@ -1609,19 +1633,21 @@ class MixerApp:
         self.master_mute.set_active(muted)
 
     def _master_volume(self, value: float) -> None:
-        if self.device_filter == ALL_DEVICES:
+        target = self._master_target()
+        if target is None:
             return
-        self.backend.set_master(self.device_filter, volume=value)
+        self.backend.set_master(target, volume=value)
         self.master_pct.configure(text=f"{int(round(value * 100))} %")
 
     def _toggle_master_mute(self) -> None:
-        if self.device_filter == ALL_DEVICES:
+        target = self._master_target()
+        if target is None:
             return
-        state = self.backend.master(self.device_filter)
+        state = self.backend.master(target)
         if state is None:
             return
         muted = state[1]
-        self.backend.set_master(self.device_filter, muted=not muted)
+        self.backend.set_master(target, muted=not muted)
         self.master_mute.set_active(not muted)
 
     # ------------------------------------------------------------------ loops
@@ -1636,7 +1662,29 @@ class MixerApp:
 
     def _auto_refresh(self) -> None:
         self.refresh()
-        self._refresh_job = self.root.after(1800, self._auto_refresh)
+        self._refresh_job = self.root.after(1200, self._auto_refresh)
+
+    def _activity_tick(self) -> None:
+        """Réagit tout de suite à une nouvelle fenêtre ou session audio."""
+        self._activity_job = None
+        try:
+            apps = visible_apps()
+            signature = tuple(
+                sorted((app.exe.lower(), app.title.casefold()) for app in apps)
+            )
+            changed = signature != self._apps_signature
+            self._apps_signature = signature
+            new_session = self.session_watcher.event.is_set()
+            if new_session:
+                self.session_watcher.event.clear()
+            if changed or new_session:
+                self.refresh()
+        except Exception:
+            pass
+        try:
+            self._activity_job = self.root.after(250, self._activity_tick)
+        except tk.TclError:
+            pass
 
     def _wheel(self, event) -> None:
         steps = -3 if event.delta > 0 else 3
@@ -1750,6 +1798,7 @@ class MixerApp:
             self._save_job,
             self._meter_job,
             self._refresh_job,
+            self._activity_job,
             self._update_poll_job,
             self._startup_check_job,
         ):
@@ -1759,8 +1808,13 @@ class MixerApp:
                 except Exception:
                     pass
         self._save_job = self._meter_job = self._refresh_job = None
+        self._activity_job = None
         self._update_poll_job = None
         self._startup_check_job = None
+        try:
+            self.session_watcher.stop()
+        except Exception:
+            pass
         self.config.save()
         if self.tray is not None:
             self.tray.destroy()

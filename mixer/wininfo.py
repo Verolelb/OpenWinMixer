@@ -551,9 +551,11 @@ def restore_existing_instance(title: str) -> None:
         time.sleep(0.25)
 
 
-def set_app_user_model_id(app_id: str = "OpenWinMixer.Desktop") -> bool:
+def set_app_user_model_id(app_id: str = "Verolelb.OpenWinMixer.Source") -> bool:
     """Identité Windows propre, pour que la barre des tâches n'utilise pas
-    l'icône de pythonw.exe. À appeler avant de créer la fenêtre Tk."""
+    l'icône de pythonw.exe. À appeler avant de créer la fenêtre Tk.
+    L'identifiant diffère de l'ancien « OpenWinMixer.Desktop », dont Windows
+    avait mis l'icône Tk (plume) en cache."""
     try:
         return shell32.SetCurrentProcessExplicitAppUserModelID(app_id) == 0
     except Exception:

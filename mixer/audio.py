@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 
 import comtypes  # noqa: F401  (initialise COM dans le thread principal)
+from comtypes import COMObject
 from pycaw.api.audioclient import ISimpleAudioVolume
-from pycaw.api.audiopolicy import IAudioSessionControl2
+from pycaw.api.audiopolicy import IAudioSessionControl2, IAudioSessionNotification
 from pycaw.api.endpointvolume import IAudioMeterInformation
 from pycaw.constants import DEVICE_STATE, EDataFlow
 from pycaw.utils import AudioUtilities
@@ -83,6 +85,85 @@ class Channel:
         return len(self.handles)
 
 
+class _SessionNotification(COMObject):
+    """Callback Windows appelé dès qu'une application crée une session audio."""
+
+    _com_interfaces_ = (IAudioSessionNotification,)
+
+    def __init__(self, event: threading.Event) -> None:
+        super().__init__()
+        self._event = event
+
+    def OnSessionCreated(self, new_session):  # noqa: N802 (nom COM)
+        try:
+            self._event.set()
+        except Exception:
+            pass
+        return 0
+
+
+class SessionWatcher:
+    """Signale immédiatement toute nouvelle session audio (sortie ou entrée).
+
+    Les notifications COM tournent dans un thread MTA dédié : le thread Tk
+    garde son appartement STA.
+    """
+
+    def __init__(self) -> None:
+        self.event = threading.Event()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        if self._thread is not None:
+            return
+        self._thread = threading.Thread(
+            target=self._run, name="OpenWinMixerAudioWatch", daemon=True
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def _run(self) -> None:
+        keep: list[tuple[object, object]] = []
+        try:
+            comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
+        except Exception:
+            pass
+        try:
+            for flow in (EDataFlow.eRender.value, EDataFlow.eCapture.value):
+                try:
+                    devices = AudioUtilities.GetAllDevices(
+                        data_flow=flow,
+                        device_state=DEVICE_STATE.ACTIVE.value,
+                    )
+                except Exception:
+                    continue
+                for device in devices:
+                    try:
+                        manager = device.AudioSessionManager
+                        notification = _SessionNotification(self.event)
+                        manager.RegisterSessionNotification(notification)
+                        manager.GetSessionEnumerator()
+                        keep.append((manager, notification))
+                    except Exception:
+                        continue
+            while not self._stop.wait(0.5):
+                pass
+        finally:
+            for manager, notification in keep:
+                try:
+                    manager.UnregisterSessionNotification(notification)
+                except Exception:
+                    pass
+            keep.clear()
+            try:
+                comtypes.CoUninitialize()
+            except Exception:
+                pass
+
+
 class AudioBackend:
     """Énumère et pilote les sessions audio de toutes les sorties actives."""
 
@@ -90,6 +171,11 @@ class AudioBackend:
         self.config = config
         self.flow = FLOW_RENDER
         self.last_error = ""
+        self._open_apps: dict[str, tuple[str, str, int]] = {}
+        self._pending: dict[str, dict[str, list]] = {
+            FLOW_RENDER: {},
+            FLOW_CAPTURE: {},
+        }
         self._devices: dict[str, list] = {
             FLOW_RENDER: [],
             FLOW_CAPTURE: [],
@@ -296,6 +382,23 @@ class AudioBackend:
         return ""
 
     # ------------------------------------------------------------------ sessions
+    def set_open_apps(self, apps) -> None:
+        """Applications actuellement ouvertes (fenêtre visible, exe, pid)."""
+        opened: dict[str, tuple[str, str, int]] = {}
+        for app in apps:
+            exe = str(getattr(app, "exe", "") or "").strip()
+            if not exe:
+                continue
+            key = exe.lower()
+            if key in opened:
+                continue
+            try:
+                pid = int(getattr(app, "pid", 0) or 0)
+            except (TypeError, ValueError):
+                pid = 0
+            opened[key] = (app_display_name(exe), exe, pid)
+        self._open_apps = opened
+
     def refresh(
         self,
         device_filter: str = ALL_DEVICES,
@@ -331,6 +434,7 @@ class AudioBackend:
         }
         self._restored &= live
         self._restore_pinned(pinned_map)
+        self._restore_pending()
         for key, entry in pinned_map.items():
             group = self._all_handles.get(key)
             if not group:
@@ -431,6 +535,34 @@ class AudioBackend:
                     pass
                 self._restored.add(marker)
 
+    def _restore_pending(self) -> None:
+        """Applique le volume réglé avant l'arrivée de la session audio."""
+        pending = self._pending.get(self.flow, {})
+        if not pending:
+            return
+        pinned_map = self.config.pinned_for(self.flow)
+        for key in list(pending):
+            if key in pinned_map:
+                pending.pop(key, None)
+                continue
+            group = self._all_handles.get(key)
+            if not group:
+                continue
+            volume, muted = pending.pop(key)
+            volume = max(0.0, min(1.0, float(volume)))
+            for handle in group:
+                marker = (key, handle.pid, handle.device_id)
+                if marker in self._restored:
+                    continue
+                try:
+                    handle.volume.SetMasterVolume(volume, None)
+                    handle.volume.SetMute(bool(muted), None)
+                    handle.volume_value = volume
+                    handle.muted = bool(muted)
+                except Exception:
+                    pass
+                self._restored.add(marker)
+
     def _build_channels(self, filtered: dict[str, list[SessionHandle]]) -> None:
         channels: dict[str, Channel] = {}
         default_name = self.device_name(
@@ -463,12 +595,51 @@ class AudioBackend:
                 route_device_name=route_name,
                 default_device_name="" if route_id else default_name,
             )
+        self._add_pending_channels(channels, pinned_map, hidden, default_name)
         self._channels = channels
+
+    def _add_pending_channels(
+        self,
+        channels: dict[str, Channel],
+        pinned_map: dict[str, dict],
+        hidden: dict[str, dict],
+        default_name: str,
+    ) -> None:
+        """Ajoute les applications ouvertes mais encore silencieuses."""
+        if not self._open_apps:
+            return
+        pending = self._pending.get(self.flow, {})
+        for key, (name, exe, pid) in self._open_apps.items():
+            if key in channels or key in hidden or key in pinned_map:
+                continue
+            if key in self._all_handles:
+                continue
+            stored = pending.get(key)
+            volume = float(stored[0]) if stored else 1.0
+            muted = bool(stored[1]) if stored else False
+            route_id, route_name = self.route_state(key, self.flow)
+            channels[key] = Channel(
+                key=key,
+                name=name,
+                exe=exe,
+                is_system=False,
+                handles=[],
+                volume=max(0.0, min(1.0, volume)),
+                muted=muted,
+                active=False,
+                pinned=False,
+                device_names=(),
+                pids=(pid,) if pid else (),
+                route_device_id=route_id,
+                route_device_name=route_name,
+                default_device_name="" if route_id else default_name,
+            )
 
     # ------------------------------------------------------------------ actions
     def set_volume(self, key: str, value: float) -> None:
         value = max(0.0, min(1.0, float(value)))
-        for handle in self._all_handles.get(key, []):
+        handles = self._all_handles.get(key, [])
+        for handle in handles:
             try:
                 handle.volume.SetMasterVolume(value, None)
                 handle.volume_value = value
@@ -481,9 +652,20 @@ class AudioBackend:
         entry = self.config.pinned_for(self.flow).get(key)
         if entry is not None:
             entry["volume"] = value
+        elif not handles:
+            # Application ouverte mais encore silencieuse : on garde le volume
+            # choisi pour l'appliquer dès que sa session audio apparaît.
+            pending = self._pending.setdefault(self.flow, {})
+            muted = (
+                bool(pending[key][1])
+                if key in pending
+                else bool(channel.muted if channel else False)
+            )
+            pending[key] = [value, muted]
 
     def set_mute(self, key: str, muted: bool) -> None:
-        for handle in self._all_handles.get(key, []):
+        handles = self._all_handles.get(key, [])
+        for handle in handles:
             try:
                 handle.volume.SetMute(bool(muted), None)
                 handle.muted = bool(muted)
@@ -496,6 +678,14 @@ class AudioBackend:
         entry = self.config.pinned_for(self.flow).get(key)
         if entry is not None:
             entry["muted"] = bool(muted)
+        elif not handles:
+            pending = self._pending.setdefault(self.flow, {})
+            volume = (
+                float(pending[key][0])
+                if key in pending
+                else float(channel.volume if channel else 1.0)
+            )
+            pending[key] = [volume, bool(muted)]
 
     def peak(self, key: str) -> float:
         best = 0.0

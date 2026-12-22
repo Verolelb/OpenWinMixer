@@ -70,7 +70,9 @@ class MiniChannel(tk.Frame):
             self.slider.set_value(channel.volume)
         self._muted = channel.muted
         self.mute_btn.set_active(channel.muted)
-        self.slider.set_enabled(channel.has_session or channel.pinned)
+        # Application ouverte mais silencieuse : le volume est mémorisé et
+        # appliqué dès que la session audio démarre.
+        self.slider.set_enabled(True)
 
     def _change(self, value: float) -> None:
         self._volume = value

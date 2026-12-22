@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.3.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.3.0.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.3.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.2.3.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.3.0.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.3.0.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-2f6df6?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -61,13 +61,13 @@ qu'elle ne joue le moindre son.
 ### Prérequis et lancement
 
 **Installateur (recommandé)** :
-[télécharge `OpenWinMixer-Setup-1.2.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.3.exe),
+[télécharge `OpenWinMixer-Setup-1.3.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.3.0.exe),
 puis double-clique dessus. Il installe OpenWinMixer pour ton compte (sans droits
 administrateur), crée un raccourci dans le menu Démarrer et ajoute un
 désinstalleur (Paramètres > Applications). Python n'est pas nécessaire.
 
 **Version portable** :
-[télécharge `OpenWinMixer-Portable-1.2.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.3.exe)
+[télécharge `OpenWinMixer-Portable-1.3.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.3.0.exe)
 (ou passe par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
 puis double-clique dessus. Rien à installer, Python n'est pas nécessaire.
 
@@ -111,18 +111,19 @@ L'interface est actuellement en **français**.
   de ce navigateur, car Windows ne permet pas de séparer ses onglets.
 - **× sur une piste** : retire la piste de la table sans effacer ses réglages.
   Elle reste disponible dans **+ Ajouter une application** pour la remettre.
-- **Général** : volume principal de la sortie — ou gain du micro — sélectionné
-  (désactivé quand « Toutes les sorties/entrées » est choisi, car il n'y a alors
-  pas un périphérique unique à régler).
+- **Général** : volume principal de la sortie — ou gain du micro — sélectionné.
+  Avec « Toutes les sorties/entrées », il règle la sortie — ou l'entrée — par
+  défaut de Windows.
 - **Définir par défaut** (à côté de **Sortie**) : fait du périphérique affiché la
   sortie par défaut de Windows. Les applications en **Sortie · Par défaut**
   suivent alors ce périphérique.
 - **Mode Entrées** : chaque application qui utilise le micro apparaît avec son
-  propre curseur, son mute et son VU-mètre. Une application épinglée reste
-  visible même sans micro ; les autres n'apparaissent qu'avec une session de
-  capture.
-- **Actualiser** : relit immédiatement les sessions (sinon rafraîchissement
-  automatique toutes les 1,8 s).
+  propre curseur, son mute et son VU-mètre. Les applications ouvertes
+  apparaissent tout de suite, même avant d'utiliser le micro (« en attente de
+  micro »), et restent réglables.
+- **Actualiser** : relit immédiatement les sessions. L'application réagit
+  d'elle-même dès qu'un logiciel ouvre une fenêtre ou une session audio
+  (rafraîchissement de secours toutes les 1,2 s).
 - **Mise à jour** (en bas à droite) : vérifie sur GitHub s'il existe une version
   plus récente. Au démarrage, une vérification silencieuse et rapide a lieu :
   si l'application est à jour, rien ne s'affiche ; sinon le bouton indique la
@@ -148,8 +149,10 @@ L'interface est actuellement en **français**.
   <img src="assets/screenshots/mini.png" width="520" alt="Mini mixer flottant">
 </p>
 
-Les applications terminées disparaissent d'elles-mêmes ; les applications
-épinglées restent en « en attente d'audio ».
+Dès qu'une application ouvre une fenêtre, sa piste apparaît tout de suite en
+« en attente d'audio » : le volume réglé avant qu'elle joue est appliqué dès le
+début de sa session. Les applications fermées disparaissent d'elles-mêmes ;
+les applications épinglées restent affichées.
 
 ### Comparé au mélangeur Windows et à EarTrumpet
 
@@ -182,9 +185,10 @@ choix ; les deux peuvent cohabiter.
 ### Icône, barre des tâches et zone de notification
 
 Le logo `assets/logo.ico` sert d'icône à la fenêtre, à la barre des tâches et à
-la zone de notification. L'application possède son propre identifiant Windows
-(`OpenWinMixer.Desktop`), pour que la barre des tâches n'affiche pas l'icône de
-Python.
+la zone de notification. Lancée depuis les sources, l'application utilise un
+identifiant Windows propre (`Verolelb.OpenWinMixer.Source`), pour que la barre
+des tâches n'affiche pas l'icône de Python ; l'exe installable utilise l'icône
+intégrée à son fichier.
 
 Si une ancienne icône Python reste épinglée dans la barre des tâches, dépingle
 cet ancien raccourci puis relance `OpenWinMixer.cmd` : le bouton de
@@ -297,13 +301,13 @@ stays in the mixer with its volume, before it plays a single sound.
 ### Requirements and launch
 
 **Installer (recommended)**:
-[download `OpenWinMixer-Setup-1.2.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.2.3.exe)
+[download `OpenWinMixer-Setup-1.3.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.3.0.exe)
 and double-click it. It installs OpenWinMixer for your account (no admin
 rights), adds a Start Menu shortcut and an uninstaller (Settings > Apps). Python
 is not needed.
 
 **Portable build**:
-[download `OpenWinMixer-Portable-1.2.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.2.3.exe)
+[download `OpenWinMixer-Portable-1.3.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.3.0.exe)
 (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page)
 and double-click it. Nothing to install, Python is not needed.
 
@@ -343,17 +347,17 @@ py -3 -m venv .venv
   tabs.
 - **× on a track**: removes the track from the mixer without erasing its
   settings. It stays available in **+ Add an application** to put it back.
-- **Master**: main volume of the selected output — or microphone gain —
-  disabled when “All outputs/inputs” is selected, since there is no single
-  device to adjust.
+- **Master**: main volume of the selected output — or microphone gain. With
+  “All outputs/inputs”, it adjusts the Windows default output — or input.
 - **Set as default** (next to **Output**): makes the displayed device the
   Windows default output. Apps set to **Output · Default** then follow that
   device.
 - **Inputs mode**: every app using the microphone appears with its own slider,
-  mute and VU meter. A pinned app stays visible even without a microphone; the
-  others appear only when they have a capture session.
-- **Refresh**: re-reads sessions immediately (otherwise it refreshes
-  automatically every 1.8 s).
+  mute and VU meter. Open apps appear right away, even before they use the
+  microphone (“waiting for microphone”), and stay adjustable.
+- **Refresh**: re-reads sessions immediately. The app reacts on its own as soon
+  as a program opens a window or an audio session (fallback refresh every
+  1.2 s).
 - **Update** (bottom right): checks GitHub for a newer version. At startup a
   quick silent check runs: if the app is up to date, nothing appears; otherwise
   the button shows the new version and a message appears in the status bar.
@@ -376,7 +380,9 @@ py -3 -m venv .venv
   <img src="assets/screenshots/mini.png" width="520" alt="Floating mini mixer">
 </p>
 
-Closed apps disappear on their own; pinned apps remain as “waiting for audio”.
+As soon as an app opens a window, its track appears right away as “waiting for
+audio”: the volume you set before it plays is applied when its session starts.
+Closed apps disappear on their own; pinned apps remain visible.
 
 ### Compared with the Windows mixer and EarTrumpet
 
@@ -404,8 +410,9 @@ together.
 ### Icon, taskbar and notification area
 
 The `assets/logo.ico` logo is used for the window, the taskbar and the
-notification area. The app has its own Windows AppUserModelID
-(`OpenWinMixer.Desktop`), so the taskbar does not show the Python icon.
+notification area. When run from source, the app uses its own Windows
+AppUserModelID (`Verolelb.OpenWinMixer.Source`) so the taskbar does not show
+the Python icon; the installable exe uses the icon embedded in the file.
 
 If an old Python icon remains pinned to the taskbar, unpin that old shortcut and
 relaunch `OpenWinMixer.cmd`: the running app's button now uses the logo, and you
