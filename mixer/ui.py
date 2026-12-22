@@ -660,6 +660,7 @@ class MixerApp:
         if os.path.isfile(logo):
             try:
                 self.root.iconbitmap(logo)
+                self.root.iconbitmap(default=logo)
             except tk.TclError:
                 pass
             try:
@@ -1772,7 +1773,11 @@ def run() -> None:
     if not acquire_single_instance():
         restore_existing_instance(WINDOW_TITLE)
         return
-    set_app_user_model_id()
+    # L'exe gelé garde l'identité Windows de son chemin : il partage ainsi
+    # l'icône de son raccourci épinglé. L'identité explicite ne sert qu'au
+    # lancement depuis les sources (sinon l'icône serait celle de pythonw).
+    if not getattr(sys, "frozen", False):
+        set_app_user_model_id()
     root = tk.Tk()
     MixerApp(root)
     root.mainloop()
