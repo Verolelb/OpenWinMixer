@@ -73,6 +73,7 @@ class Slider(tk.Canvas):
         on_change=None,
         on_release=None,
         on_press=None,
+        scale: float = 1.0,
     ) -> None:
         super().__init__(
             master,
@@ -87,6 +88,7 @@ class Slider(tk.Canvas):
         self._enabled = True
         self._drag = False
         self._hover = False
+        self._scale = float(scale)
         self.accent = accent
         self.on_change = on_change
         self.on_release = on_release
@@ -118,6 +120,14 @@ class Slider(tk.Canvas):
     def set_enabled(self, enabled: bool) -> None:
         self._enabled = bool(enabled)
         self.configure(cursor="hand2" if enabled else "arrow")
+        self._draw()
+
+    def set_scale(self, scale: float) -> None:
+        """Redimensionne le dessin (piste, épaisseur, poignée) proportionnellement."""
+        scale = max(0.2, float(scale))
+        if abs(scale - self._scale) < 0.001:
+            return
+        self._scale = scale
         self._draw()
 
     def _enter(self, _event) -> None:
@@ -152,7 +162,7 @@ class Slider(tk.Canvas):
 
     def _set_from_x(self, x: int) -> None:
         width = max(self.winfo_width(), 20)
-        pad = 9
+        pad = max(3, round(9 * self._scale))
         span = max(1, width - 2 * pad)
         value = clamp((x - pad) / span)
         if abs(value - self._value) > 0.0004:
@@ -163,22 +173,37 @@ class Slider(tk.Canvas):
 
     def _draw(self) -> None:
         self.delete("all")
+        scale = self._scale
         width = self.winfo_width()
         height = max(self.winfo_height(), 12)
-        pad = 9
+        pad = max(3, round(9 * scale))
         if width <= 2 * pad:
             return
         center = height / 2
+        thickness = max(3, round(6 * scale))
         accent = self.accent if self._enabled else "#39404f"
         self.create_line(
-            pad, center, width - pad, center, width=6, capstyle="round", fill=TRACK
+            pad,
+            center,
+            width - pad,
+            center,
+            width=thickness,
+            capstyle="round",
+            fill=TRACK,
         )
         x = pad + (width - 2 * pad) * self._value
         if self._value > 0.001:
             self.create_line(
-                pad, center, x, center, width=6, capstyle="round", fill=accent
+                pad,
+                center,
+                x,
+                center,
+                width=thickness,
+                capstyle="round",
+                fill=accent,
             )
-        radius = 6 if (self._hover or self._drag) else 5
+        radius = (6 if (self._hover or self._drag) else 5) * scale
+        radius = max(2.5, min(radius, height / 2))
         knob = "#ffffff" if self._enabled else "#6a7180"
         self.create_oval(
             x - radius,
@@ -261,34 +286,67 @@ class AppIcon(tk.Canvas):
         )
         self._size = size
         self._photo = None
-        self.set_letter("?")
+        self._kind = "letter"
+        self._letter = "?"
+        self._draw()
+
+    def set_size(self, size: int) -> None:
+        size = max(8, int(size))
+        if size == self._size:
+            return
+        self._size = size
+        self.configure(width=size, height=size)
+        self._draw()
 
     def set_photo(self, photo: tk.PhotoImage) -> None:
-        self.delete("all")
-        self.create_image(self._size // 2, self._size // 2, image=photo)
         self._photo = photo
+        self._kind = "photo"
+        self._draw()
 
     def set_letter(self, text: str) -> None:
-        self.delete("all")
+        self._letter = text[:1] or "?"
         self._photo = None
+        self._kind = "letter"
+        self._draw()
+
+    def set_speaker(self) -> None:
+        self._photo = None
+        self._kind = "speaker"
+        self._draw()
+
+    def _draw(self) -> None:
+        self.delete("all")
         size = self._size
+        if self._kind == "photo" and self._photo is not None:
+            self.create_image(size // 2, size // 2, image=self._photo)
+            return
+        if self._kind == "speaker":
+            k = size / 34.0
+            self.create_oval(1, 1, size - 1, size - 1, fill="#252a36", outline="")
+            self.create_rectangle(
+                9 * k, 15 * k, 13 * k, 21 * k, fill="#9db4ff", outline=""
+            )
+            self.create_polygon(
+                13 * k,
+                15 * k,
+                13 * k,
+                21 * k,
+                20 * k,
+                25 * k,
+                20 * k,
+                11 * k,
+                fill="#9db4ff",
+                outline="",
+            )
+            return
         self.create_oval(1, 1, size - 1, size - 1, fill="#252a36", outline="")
+        font_px = max(7, round(size * 0.45))
         self.create_text(
             size // 2,
             size // 2 + 1,
-            text=(text[:1] or "?").upper(),
+            text=self._letter.upper(),
             fill="#9db4ff",
-            font=("Segoe UI Semibold", 12),
-        )
-
-    def set_speaker(self) -> None:
-        self.delete("all")
-        self._photo = None
-        size = self._size
-        self.create_oval(1, 1, size - 1, size - 1, fill="#252a36", outline="")
-        self.create_rectangle(9, 15, 13, 21, fill="#9db4ff", outline="")
-        self.create_polygon(
-            13, 15, 13, 21, 20, 25, 20, 11, fill="#9db4ff", outline=""
+            font=("Segoe UI Semibold", -font_px),
         )
 
 
@@ -314,12 +372,24 @@ class IconButton(tk.Canvas):
         )
         self.kind = kind
         self.command = command
+        self._size = int(size)
+        self._scale = self._size / 28.0
         self._hover = False
         self._active = False
         self._enabled = True
         self.bind("<Enter>", self._enter)
         self.bind("<Leave>", self._leave)
         self.bind("<Button-1>", self._click)
+        self._draw()
+
+    def set_size(self, size: int) -> None:
+        """Change la taille du bouton ; le dessin suit proportionnellement."""
+        size = max(12, int(size))
+        if size == self._size:
+            return
+        self._size = size
+        self._scale = size / 28.0
+        self.configure(width=size, height=size)
         self._draw()
 
     def set_active(self, active: bool) -> None:
@@ -347,56 +417,100 @@ class IconButton(tk.Canvas):
 
     def _draw(self) -> None:
         self.delete("all")
+        s = self._scale
+        w = max(1, round(2 * s))
         if self._hover and self._enabled:
-            rounded_rect(self, 1, 1, 27, 27, 7, fill=HOVER, outline="")
+            rounded_rect(self, 1 * s, 1 * s, 27 * s, 27 * s, 7 * s, fill=HOVER, outline="")
         enabled = self._enabled
         if self.kind == "mute":
             color = RED if self._active else (TEXT if enabled else DIM)
-            self.create_rectangle(7, 12, 11, 18, fill=color, outline="")
+            self.create_rectangle(7 * s, 12 * s, 11 * s, 18 * s, fill=color, outline="")
             self.create_polygon(
-                11, 12, 11, 18, 17, 22, 17, 8, fill=color, outline=""
+                11 * s,
+                12 * s,
+                11 * s,
+                18 * s,
+                17 * s,
+                22 * s,
+                17 * s,
+                8 * s,
+                fill=color,
+                outline="",
             )
             if self._active:
-                self.create_line(7, 7, 23, 24, fill=RED, width=2)
+                self.create_line(7 * s, 7 * s, 23 * s, 24 * s, fill=RED, width=w)
             else:
                 self.create_arc(
-                    12,
-                    10,
-                    22,
-                    20,
+                    12 * s,
+                    10 * s,
+                    22 * s,
+                    20 * s,
                     start=-55,
                     extent=110,
                     style="arc",
                     outline=color,
-                    width=2,
+                    width=w,
                 )
         elif self.kind == "remove":
             color = TEXT if (self._hover and enabled) else (MUTED if enabled else DIM)
-            self.create_line(8, 8, 20, 21, fill=color, width=2, capstyle="round")
-            self.create_line(20, 8, 8, 21, fill=color, width=2, capstyle="round")
+            self.create_line(8 * s, 8 * s, 20 * s, 21 * s, fill=color, width=w, capstyle="round")
+            self.create_line(20 * s, 8 * s, 8 * s, 21 * s, fill=color, width=w, capstyle="round")
         elif self.kind == "refresh":
             color = TEXT if enabled else DIM
             self.create_arc(
-                7,
-                7,
-                21,
-                21,
+                7 * s,
+                7 * s,
+                21 * s,
+                21 * s,
                 start=55,
                 extent=295,
                 style="arc",
                 outline=color,
-                width=2,
+                width=w,
             )
             self.create_polygon(
-                16, 10, 23, 10, 21, 17, fill=color, outline=""
+                16 * s,
+                10 * s,
+                23 * s,
+                10 * s,
+                21 * s,
+                17 * s,
+                fill=color,
+                outline="",
             )
+        elif self.kind == "settings":
+            color = TEXT if (self._hover and enabled) else (MUTED if enabled else DIM)
+            self.create_oval(9 * s, 9 * s, 19 * s, 19 * s, outline=color, width=w)
+            gear_width = max(1, round(2.2 * s))
+            for angle in range(0, 360, 45):
+                rad = math.radians(angle)
+                self.create_line(
+                    14 * s + 6.5 * s * math.cos(rad),
+                    14 * s + 6.5 * s * math.sin(rad),
+                    14 * s + 10 * s * math.cos(rad),
+                    14 * s + 10 * s * math.sin(rad),
+                    fill=color,
+                    width=gear_width,
+                    capstyle="round",
+                )
         else:  # "pin"
             color = ACCENT if (self._active and enabled) else (MUTED if enabled else DIM)
-            points = [10, 6, 20, 6, 20, 23, 15, 18, 10, 23]
+            points = [
+                10 * s,
+                6 * s,
+                20 * s,
+                6 * s,
+                20 * s,
+                23 * s,
+                15 * s,
+                18 * s,
+                10 * s,
+                23 * s,
+            ]
             if self._active and enabled:
                 self.create_polygon(points, fill=ACCENT, outline="")
             else:
-                self.create_polygon(points, fill="", outline=color, width=2)
+                self.create_polygon(points, fill="", outline=color, width=w)
 
 
 class PillButton(tk.Canvas):

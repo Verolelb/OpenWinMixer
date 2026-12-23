@@ -4,7 +4,7 @@
 
 #define MyAppName "OpenWinMixer"
 #ifndef MyAppVersion
-#define MyAppVersion "1.4.0"
+#define MyAppVersion "1.5.0"
 #endif
 #define MyAppPublisher "Verolelb"
 #define MyAppURL "https://github.com/Verolelb/OpenWinMixer"
@@ -56,6 +56,11 @@ Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Registry]
+; Le démarrage automatique est activé depuis l'application (clé Run de
+; l'utilisateur) ; on retire la valeur à la désinstallation si elle existe.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "OpenWinMixer"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

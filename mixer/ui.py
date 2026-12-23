@@ -14,7 +14,7 @@ import tkinter as tk
 import webbrowser
 from tkinter import messagebox, ttk
 
-from . import __version__, updater
+from . import __version__, startup, updater
 from .audio import (
     ALL_DEVICES,
     FLOW_CAPTURE,
@@ -528,6 +528,140 @@ class AddAppDialog(tk.Toplevel):
         self.destroy()
 
 
+class SettingsDialog(tk.Toplevel):
+    """Petite fenêtre de réglages : démarrage automatique avec Windows."""
+
+    def __init__(self, app: "MixerApp") -> None:
+        super().__init__(app.root)
+        self.app = app
+        self.title("Réglages — OpenWinMixer")
+        logo = os.path.join(ASSETS_DIR, "logo.ico")
+        if os.path.isfile(logo):
+            try:
+                self.iconbitmap(logo)
+            except tk.TclError:
+                pass
+        self.configure(bg=BG)
+        self.resizable(False, False)
+        self.transient(app.root)
+        self.protocol("WM_DELETE_WINDOW", self.close)
+        self.bind("<Escape>", lambda _event: self.close())
+
+        body = tk.Frame(self, bg=BG)
+        body.pack(fill="both", expand=True, padx=24, pady=20)
+        tk.Label(
+            body,
+            text="Réglages",
+            bg=BG,
+            fg=TEXT,
+            font=("Segoe UI Semibold", 15),
+        ).pack(anchor="w")
+        tk.Label(
+            body,
+            text="DÉMARRAGE DE WINDOWS",
+            bg=BG,
+            fg=MUTED,
+            font=("Segoe UI Semibold", 8),
+        ).pack(anchor="w", pady=(16, 4))
+
+        box = tk.Frame(
+            body,
+            bg=ROW,
+            highlightthickness=1,
+            highlightbackground="#252932",
+            highlightcolor="#252932",
+        )
+        box.pack(fill="x")
+        self.startup_var = tk.BooleanVar(value=startup.is_enabled())
+        self.startup_check = tk.Checkbutton(
+            box,
+            text="Ouvrir OpenWinMixer au démarrage de Windows",
+            variable=self.startup_var,
+            command=self._toggle_startup,
+            bg=ROW,
+            fg=TEXT,
+            activebackground=ROW,
+            activeforeground=TEXT,
+            selectcolor="#1c1f27",
+            font=("Segoe UI", 10),
+            anchor="w",
+            justify="left",
+            cursor="hand2",
+            highlightthickness=0,
+            bd=0,
+            padx=12,
+            pady=10,
+        )
+        self.startup_check.pack(fill="x")
+        tk.Label(
+            body,
+            text=(
+                "L'application se lance toute seule à l'ouverture de votre "
+                "session Windows, avec vos réglages et vos applications "
+                "épinglées. Vous pouvez décocher cette case à tout moment."
+            ),
+            bg=BG,
+            fg=MUTED,
+            font=("Segoe UI", 9),
+            wraplength=430,
+            justify="left",
+        ).pack(anchor="w", pady=(8, 16))
+
+        footer = tk.Frame(body, bg=BG)
+        footer.pack(fill="x")
+        PillButton(
+            footer,
+            "Fermer",
+            self.close,
+            bg=BG,
+            fill="#2f6df6",
+            hover="#4a80ff",
+            fg="#ffffff",
+            height=32,
+            padx=18,
+        ).pack(side="right")
+
+        self.update_idletasks()
+        root = app.root
+        width = self.winfo_reqwidth()
+        height = self.winfo_reqheight()
+        try:
+            x = root.winfo_rootx() + max(0, (root.winfo_width() - width) // 2)
+            y = root.winfo_rooty() + max(0, (root.winfo_height() - height) // 2)
+        except tk.TclError:
+            x, y = 200, 200
+        self.geometry(f"+{x}+{y}")
+        self.after(60, self.focus_force)
+
+    def _toggle_startup(self) -> None:
+        wanted = bool(self.startup_var.get())
+        problem = startup.set_enabled(wanted)
+        actual = startup.is_enabled()
+        self.startup_var.set(actual)
+        if problem or actual != wanted:
+            messagebox.showerror(
+                "Démarrage de Windows",
+                problem or "Le réglage n'a pas pu être appliqué.",
+                parent=self,
+            )
+        elif actual:
+            self.app._set_notice(
+                "Démarrage automatique avec Windows activé", 4.0
+            )
+        else:
+            self.app._set_notice(
+                "Démarrage automatique avec Windows désactivé", 4.0
+            )
+
+    def close(self) -> None:
+        if self.app.settings_dialog is self:
+            self.app.settings_dialog = None
+        try:
+            self.destroy()
+        except tk.TclError:
+            pass
+
+
 class MixerApp:
     """Fenêtre et boucle de rafraîchissement."""
 
@@ -548,6 +682,8 @@ class MixerApp:
         }
         self.device_filter = self.filters[FLOW_RENDER]
         self.icons: dict[str, tk.PhotoImage | None] = {}
+        self.icon_pngs: dict[str, bytes | None] = {}
+        self.settings_dialog: SettingsDialog | None = None
         self.rows: dict[str, ChannelRow] = {}
         self._signature = None
         self._device_labels: list[str] = []
@@ -783,6 +919,10 @@ class MixerApp:
         )
         self.top_btn.pack(side="right", padx=(0, 8))
         self.top_btn.set_active(self.always_on_top)
+        self.settings_btn = IconButton(
+            top, "settings", self.open_settings, bg=BG, size=28
+        )
+        self.settings_btn.pack(side="right", padx=(0, 4))
         self.subtitle = tk.Label(
             header,
             text="Toutes les applications qui font du son, sur toutes vos sorties audio",
@@ -1182,6 +1322,18 @@ class MixerApp:
         if not self.empty.winfo_ismapped():
             self.empty.pack(fill="both", expand=True)
 
+    def _icon_png_for(self, channel: Channel) -> bytes | None:
+        name = channel.name or ""
+        exe = channel.exe or ""
+        if not name and not exe:
+            return None
+        key = f"{name.casefold()}|{exe.casefold()}"
+        if key not in self.icon_pngs:
+            self.icon_pngs[key] = bundled_icon_png(name) or extract_icon_png(
+                exe
+            )
+        return self.icon_pngs[key]
+
     def _icon_for(self, channel: Channel):
         name = channel.name or ""
         exe = channel.exe or ""
@@ -1191,7 +1343,7 @@ class MixerApp:
         if key in self.icons:
             return self.icons[key]
         photo = None
-        png = bundled_icon_png(name) or extract_icon_png(exe)
+        png = self._icon_png_for(channel)
         if png:
             try:
                 photo = tk.PhotoImage(
@@ -1597,6 +1749,20 @@ class MixerApp:
 
     def open_add_dialog(self) -> None:
         AddAppDialog(self)
+
+    def open_settings(self) -> None:
+        existing = self.settings_dialog
+        if existing is not None:
+            try:
+                if existing.winfo_exists():
+                    existing.deiconify()
+                    existing.lift()
+                    existing.focus_force()
+                    return
+            except tk.TclError:
+                pass
+            self.settings_dialog = None
+        self.settings_dialog = SettingsDialog(self)
 
     def open_donate(self) -> None:
         try:

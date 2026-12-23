@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.4.0.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.5.0.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.4.0.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.4.0.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.5.0.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.5.0.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-2f6df6?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -58,7 +58,11 @@ moment où on regarde. OpenWinMixer affiche tout dans une seule fenêtre :
 - **Mode Entrées** : le même principe pour les micros — volume général, mute
   et volume par application qui utilise le micro (Discord, jeu, etc.).
 - **Un mini mixer flottant** : une petite fenêtre toujours à portée de main,
-  avec juste les icônes, les curseurs et les boutons muet.
+  avec juste les icônes, les curseurs et les boutons muet. Redimensionnez-la
+  librement : icônes, curseurs et boutons grandissent ou rétrécissent tous
+  proportionnellement.
+- **Démarrage avec Windows** : une case à cocher dans les réglages lance
+  OpenWinMixer automatiquement à l'ouverture de votre session.
 - **Mise à jour intégrée** : l'application vérifie elle-même si une version
   plus récente existe sur GitHub.
 
@@ -97,12 +101,12 @@ autres, avec les outils audio officiels de Windows.
 Deux choix, pour le même résultat :
 
 - **L'installateur (recommandé)** :
-  [télécharger `OpenWinMixer-Setup-1.4.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.4.0.exe),
+  [télécharger `OpenWinMixer-Setup-1.5.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.5.0.exe),
   puis double-cliquer dessus. Il installe OpenWinMixer pour votre compte
   (aucun droit administrateur demandé), ajoute un raccourci dans le menu
   Démarrer et un désinstalleur dans **Paramètres > Applications**.
 - **La version portable** :
-  [télécharger `OpenWinMixer-Portable-1.4.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.4.0.exe)
+  [télécharger `OpenWinMixer-Portable-1.5.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.5.0.exe)
   (ou passer par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
   puis double-cliquer dessus. Rien à installer.
 
@@ -114,7 +118,8 @@ signé (cela coûte cher et le projet est tout jeune). Cliquez sur
 > **Depuis les sources** (pour les curieux ou les développeurs) : Windows 10/11
 > et Python 3.10 ou plus récent. Double-cliquez sur **`OpenWinMixer.cmd`** : au
 > premier lancement, `setup.cmd` crée l'environnement `.venv` et installe
-> `pycaw` et `comtypes` (connexion Internet nécessaire une seule fois).
+> `pycaw`, `comtypes` et `pillow` (connexion Internet nécessaire une seule
+> fois).
 
 #### Étape 2 — Découvrir la fenêtre
 
@@ -125,6 +130,7 @@ signé (cela coûte cher et le projet est tout jeune). Cliquez sur
   curseur **Général** (volume du périphérique choisi) et le bouton
   **Actualiser** ;
 - en dessous, la liste **APPLICATIONS** : une ligne par application ;
+- en haut à droite, à côté de l'épingle, l'icône **Réglages** (roue dentée) ;
 - tout en bas, la barre d'état et le bouton **Mise à jour**.
 
 Au tout premier lancement, la liste peut être presque vide ou ne montrer que
@@ -174,7 +180,14 @@ Cliquez sur **Mini mixer** en haut à droite (ou faites un clic droit sur
 l'icône d'OpenWinMixer dans la zone de notification, puis **Mini mixer
 flottant**). Une petite fenêtre flottante affiche uniquement les icônes, les
 curseurs et les boutons muet. Elle reste au premier plan si vous le souhaitez
-(icône épingle), se redimensionne librement et garde sa taille et sa position.
+(icône épingle) et garde sa taille et sa position.
+
+**Elle se redimensionne vraiment comme vous voulez** : tirez ses bords ou ses
+coins. Tout le contenu suit proportionnellement, comme un zoom : les icônes,
+les curseurs (piste et poignée), les boutons muet, l'épingle et le bouton ↻
+grandissent ou rétrécissent ensemble. Les applications se répartissent
+automatiquement en colonnes et en lignes pour remplir au mieux la fenêtre ;
+si elle devient vraiment trop petite, des barres de défilement apparaissent.
 Le bouton **↻** relit les sessions immédiatement.
 
 #### Étape 7 — Fermer, rouvrir, quitter
@@ -188,6 +201,10 @@ Le bouton **↻** relit les sessions immédiatement.
 - Le bouton **réduire** classique envoie la fenêtre dans la barre des tâches.
 - Vos réglages et vos applications épinglées sont enregistrés à la fermeture et
   à la sortie par le menu **Quitter**.
+- **Ouvrir au démarrage de Windows** : cliquez sur l'icône **Réglages** (roue
+  dentée, en haut à droite) puis cochez **« Ouvrir OpenWinMixer au démarrage de
+  Windows »**. L'application se lance alors toute seule à chaque ouverture de
+  votre session Windows. Décochez la case pour revenir en arrière.
 
 ### Comprendre chaque bouton de la fenêtre
 
@@ -206,7 +223,8 @@ Le bouton **↻** relit les sessions immédiatement.
 | **× sur une ligne** | Retire la ligne de la table **sans effacer ses réglages**. Elle reste disponible dans **+ Ajouter une application** pour la remettre. |
 | **Sortie · Par défaut ▾** (sous chaque application) | Choisit la sortie — ou l'entrée en mode Entrées — vers laquelle Windows envoie le son de cette application. « Par défaut » suit la sortie par défaut de Windows, dont le nom est affiché entre parenthèses. Demande Windows 10 1803 ou plus récent. |
 | **Épingle de l'en-tête** | Garde la fenêtre principale au premier plan (l'épingle devient bleue). Le mini mixer a sa propre épingle, active par défaut. |
-| **Mini mixer** | Ouvre ou ferme la petite fenêtre flottante. |
+| **Mini mixer** | Ouvre ou ferme la petite fenêtre flottante. Redimensionnez-la librement : tout son contenu (icônes, curseurs, boutons) s'adapte proportionnellement. |
+| **Réglages** (roue dentée) | Ouvre les réglages : cochez **« Ouvrir OpenWinMixer au démarrage de Windows »** pour lancer l'application automatiquement à l'ouverture de votre session. |
 | **Mise à jour** | Vérifie sur GitHub s'il existe une version plus récente. Au démarrage, une vérification silencieuse et rapide a lieu : si l'application est à jour, rien ne s'affiche ; sinon le bouton indique la nouvelle version et un message apparaît dans la barre d'état. Avec l'installateur, elle télécharge et lance le nouveau setup ; avec l'exe portable, elle remplace `OpenWinMixer.exe` puis relance l'application. Rien n'est installé sans confirmation. |
 
 Dès qu'une application ouvre une fenêtre, sa ligne apparaît tout de suite en
@@ -340,6 +358,9 @@ nouveau.
   `%APPDATA%\OpenWinMixer\config.json`
 - Journal en cas d'erreur :
   `%LOCALAPPDATA%\OpenWinMixer\openwinmixer.log`
+- Démarrage automatique (seulement si l'option est cochée) : valeur
+  `OpenWinMixer` dans `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`,
+  supprimée à la désinstallation.
 
 Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
 
@@ -371,6 +392,8 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
   nommées par titre pour le sélecteur (Reddit, etc.).
 - Icône de notification native via `Shell_NotifyIconW`, sans dépendance
   supplémentaire.
+- Mini mixer mis à l'échelle proportionnellement à sa fenêtre ; icônes lissées
+  avec Pillow.
 - Exécutables versionnés (`OpenWinMixer-Setup-<version>.exe`,
   `OpenWinMixer-Portable-<version>.exe`) : PyInstaller, Inno Setup
   (`installer.iss`) et `build_release.cmd`, qui met aussi à jour les liens de
@@ -422,7 +445,10 @@ shows everything in one window:
 - **Inputs mode**: the same idea for microphones — master gain, mute and
   per-app volume for apps using the mic (Discord, games, etc.).
 - **A floating mini mixer**: a small always-within-reach window with just app
-  icons, sliders and mute buttons.
+  icons, sliders and mute buttons. Resize it freely: icons, sliders and buttons
+  all grow or shrink proportionally.
+- **Start with Windows**: a checkbox in the settings launches OpenWinMixer
+  automatically when you sign in to Windows.
 - **Built-in update**: the app checks by itself whether a newer version exists
   on GitHub.
 
@@ -461,12 +487,12 @@ apps' sound through the official Windows audio interfaces.
 Two choices, same result:
 
 - **Installer (recommended)**:
-  [download `OpenWinMixer-Setup-1.4.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.4.0.exe)
+  [download `OpenWinMixer-Setup-1.5.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.5.0.exe)
   and double-click it. It installs OpenWinMixer for your account (no admin
   rights needed), adds a Start Menu shortcut and an uninstaller in
   **Settings > Apps**.
 - **Portable build**:
-  [download `OpenWinMixer-Portable-1.4.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.4.0.exe)
+  [download `OpenWinMixer-Portable-1.5.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.5.0.exe)
   (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page),
   then double-click it. Nothing to install.
 
@@ -477,8 +503,8 @@ expensive and the project is brand new). Click **"More info"** then
 
 > **From source** (for the curious or developers): Windows 10/11 and Python
 > 3.10 or newer. Double-click **`OpenWinMixer.cmd`**: on first launch,
-> `setup.cmd` creates the `.venv` environment and installs `pycaw` and
-> `comtypes` (an Internet connection is needed once).
+> `setup.cmd` creates the `.venv` environment and installs `pycaw`,
+> `comtypes` and `pillow` (an Internet connection is needed once).
 
 #### Step 2 — Discover the window
 
@@ -488,6 +514,7 @@ When it opens, you see the mixer:
 - at the top, the device menu, the **Set as default** button, the **Master**
   slider (volume of the selected device) and the **Refresh** button;
 - below, the **APPLICATIONS** list: one row per app;
+- at the top right, next to the pin, the **Settings** icon (gear);
 - at the bottom, the status bar and the **Update** button.
 
 On the very first launch, the list may be almost empty or only show "Windows
@@ -533,8 +560,14 @@ even when the app closes.
 Click **Mini mixer** at the top right (or right-click the OpenWinMixer icon in
 the notification area, then **Mini mixer flottant**). A small floating window
 shows only icons, sliders and mute buttons. It stays on top if you want (pin
-icon), resizes freely and keeps its size and position. The **↻** button
-re-reads sessions immediately.
+icon) and keeps its size and position.
+
+**Resize it exactly as you like**: drag its edges or corners. Everything inside
+follows proportionally, like a zoom: icons, sliders (track and knob), mute
+buttons, the pin and the ↻ button grow or shrink together. Apps are laid out
+automatically in columns and rows to fill the window as best as possible; if
+it gets really too small, scrollbars appear. The **↻** button re-reads sessions
+immediately.
 
 #### Step 7 — Close, reopen, quit
 
@@ -546,6 +579,9 @@ re-reads sessions immediately.
 - The regular **minimize** button sends the window to the taskbar.
 - Your settings and pinned apps are saved when closing and when quitting from
   the menu.
+- **Open at Windows startup**: click the **Settings** icon (gear, top right)
+  then tick **"Ouvrir OpenWinMixer au démarrage de Windows"**. The app then
+  starts by itself whenever you sign in to Windows. Untick the box to undo it.
 
 ### What every button in the window does
 
@@ -564,7 +600,8 @@ re-reads sessions immediately.
 | **× on a row** | Removes the row from the mixer **without erasing its settings**. It stays available in **+ Add an application** to put it back. |
 | **Output · Default ▾** (under each app) | Chooses the output — or input in Inputs mode — that Windows sends this app's sound to. "Default" follows the Windows default output, whose name is shown in parentheses. Needs Windows 10 1803 or newer. |
 | **Header pin icon** | Keeps the main window always on top (the pin turns blue). The mini mixer has its own pin, enabled by default. |
-| **Mini mixer** | Opens or closes the small floating window. |
+| **Mini mixer** | Opens or closes the small floating window. Resize it freely: all its content (icons, sliders, buttons) scales proportionally. |
+| **Settings** (gear) | Opens the settings: tick **"Ouvrir OpenWinMixer au démarrage de Windows"** to start the app automatically when you sign in. |
 | **Update** | Checks GitHub for a newer version. At startup a quick silent check runs: if the app is up to date, nothing appears; otherwise the button shows the new version and a message appears in the status bar. With the installer, it downloads and runs the new setup; with the portable exe, it replaces `OpenWinMixer.exe` and restarts the app. Nothing is installed without confirmation. |
 
 As soon as an app opens a window, its row appears right away as "waiting for
@@ -685,6 +722,9 @@ can pin it again.
   `%APPDATA%\OpenWinMixer\config.json`
 - Error log:
   `%LOCALAPPDATA%\OpenWinMixer\openwinmixer.log`
+- Automatic startup (only when the option is ticked): value `OpenWinMixer` in
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, removed on
+  uninstall.
 
 These files stay on the computer and are not versioned.
 
@@ -714,6 +754,7 @@ These files stay on the computer and are not versioned.
   the picker (Reddit, etc.).
 - Native notification icon through `Shell_NotifyIconW`, with no extra
   dependency.
+- Mini mixer scaled proportionally to its window; icons smoothed with Pillow.
 - Versioned executables (`OpenWinMixer-Setup-<version>.exe`,
   `OpenWinMixer-Portable-<version>.exe`): PyInstaller, Inno Setup
   (`installer.iss`) and `build_release.cmd`, which also updates the README
