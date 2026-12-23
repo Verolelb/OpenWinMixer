@@ -747,6 +747,13 @@ class MixerApp:
             fg=TEXT,
             font=ui_font(19, bold=True),
         ).pack(side="left")
+        tk.Label(
+            top,
+            text=f"v{__version__}",
+            bg=BG,
+            fg=DIM,
+            font=ui_font(9),
+        ).pack(side="left", padx=(8, 0), pady=(9, 0), anchor="s")
 
         tabs = tk.Frame(top, bg=BG)
         tabs.pack(side="left", padx=(18, 0))

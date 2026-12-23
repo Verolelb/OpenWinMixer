@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.1.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.2.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.1.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.1.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.2.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.2.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-2f6df6?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -59,8 +59,8 @@ moment où on regarde. OpenWinMixer affiche tout dans une seule fenêtre :
   et volume par application qui utilise le micro (Discord, jeu, etc.).
 - **Un mini mixer flottant** : une petite fenêtre toujours à portée de main,
   avec juste les icônes, les curseurs et les boutons muet. Redimensionnez-la
-  librement : icônes, curseurs et boutons grandissent ou rétrécissent tous
-  proportionnellement.
+  librement (ou tirez la poignée en bas à droite) : icônes, curseurs et
+  boutons grandissent ou rétrécissent tous proportionnellement.
 - **Boutons en clair** : **Démarrer avec Windows** (lance l'application à
   l'ouverture de votre session) et **Premier plan** (garde la fenêtre au-dessus
   des autres), directement dans la fenêtre.
@@ -106,12 +106,12 @@ autres, avec les outils audio officiels de Windows.
 Deux choix, pour le même résultat :
 
 - **L'installateur (recommandé)** :
-  [télécharger `OpenWinMixer-Setup-1.6.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.1.exe),
+  [télécharger `OpenWinMixer-Setup-1.6.2.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.2.exe),
   puis double-cliquer dessus. Il installe OpenWinMixer pour votre compte
   (aucun droit administrateur demandé), ajoute un raccourci dans le menu
   Démarrer et un désinstalleur dans **Paramètres > Applications**.
 - **La version portable** :
-  [télécharger `OpenWinMixer-Portable-1.6.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.1.exe)
+  [télécharger `OpenWinMixer-Portable-1.6.2.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.2.exe)
   (ou passer par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
   puis double-cliquer dessus. Rien à installer.
 
@@ -130,7 +130,8 @@ signé (cela coûte cher et le projet est tout jeune). Cliquez sur
 
 À l'ouverture, vous voyez la table de mixage :
 
-- en haut à gauche, les onglets **Sorties** et **Entrées** ;
+- en haut à gauche, les onglets **Sorties** et **Entrées**, et le numéro de
+  version à droite du nom **OpenWinMixer** ;
 - en haut, le menu du périphérique, le bouton **Définir par défaut**, le
   curseur **Général** (volume du périphérique choisi) et le bouton
   **Actualiser** ;
@@ -459,8 +460,9 @@ shows everything in one window:
 - **Inputs mode**: the same idea for microphones — master gain, mute and
   per-app volume for apps using the mic (Discord, games, etc.).
 - **A floating mini mixer**: a small always-within-reach window with just app
-  icons, sliders and mute buttons. Resize it freely: icons, sliders and buttons
-  all grow or shrink proportionally.
+  icons, sliders and mute buttons. Resize it freely (or drag the grip in the
+  bottom-right corner): icons, sliders and buttons all grow or shrink
+  proportionally.
 - **Plain-text buttons**: **Start with Windows** (launches the app when you sign
   in) and **Always on top** (keeps the window above others), right in the main
   window.
@@ -506,12 +508,12 @@ apps' sound through the official Windows audio interfaces.
 Two choices, same result:
 
 - **Installer (recommended)**:
-  [download `OpenWinMixer-Setup-1.6.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.1.exe)
+  [download `OpenWinMixer-Setup-1.6.2.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.2.exe)
   and double-click it. It installs OpenWinMixer for your account (no admin
   rights needed), adds a Start Menu shortcut and an uninstaller in
   **Settings > Apps**.
 - **Portable build**:
-  [download `OpenWinMixer-Portable-1.6.1.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.1.exe)
+  [download `OpenWinMixer-Portable-1.6.2.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.2.exe)
   (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page),
   then double-click it. Nothing to install.
 
@@ -529,7 +531,8 @@ expensive and the project is brand new). Click **"More info"** then
 
 When it opens, you see the mixer:
 
-- top left, the **Outputs** and **Inputs** tabs;
+- top left, the **Outputs** and **Inputs** tabs, and the version number to
+  the right of the **OpenWinMixer** name;
 - at the top, the device menu, the **Set as default** button, the **Master**
   slider (volume of the selected device) and the **Refresh** button;
 - below, the **APPLICATIONS** list: one row per app;

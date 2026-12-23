@@ -18,7 +18,9 @@ from tkinter import ttk
 from .i18n import tr
 from .widgets import (
     BG,
+    MUTED,
     ROW,
+    TEXT,
     AppIcon,
     IconButton,
     Slider,
@@ -69,6 +71,86 @@ def _scaled_photo(png: bytes, size: int):
         return photo
     except Exception:
         return None
+
+
+class ResizeGrip(tk.Canvas):
+    """Poignée en bas à droite : glisser pour étirer le mini mixer."""
+
+    SIZE = 16
+
+    def __init__(self, master, window) -> None:
+        super().__init__(
+            master,
+            width=self.SIZE,
+            height=self.SIZE,
+            bg=BG,
+            highlightthickness=0,
+            bd=0,
+            cursor="sizing",
+        )
+        self.window = window
+        self._start = None
+        self._hover = False
+        self._draw()
+        self.bind("<Button-1>", self._press)
+        self.bind("<B1-Motion>", self._drag)
+        self.bind("<ButtonRelease-1>", self._release)
+        self.bind("<Enter>", self._enter)
+        self.bind("<Leave>", self._leave)
+
+    def _draw(self) -> None:
+        self.delete("all")
+        color = TEXT if self._hover else MUTED
+        size = self.SIZE
+        for gap in (5, 9, 13):
+            self.create_line(
+                size - 2,
+                size - gap,
+                size - gap,
+                size - 2,
+                fill=color,
+                width=1.6,
+            )
+
+    def _enter(self, _event=None) -> None:
+        self._hover = True
+        self._draw()
+
+    def _leave(self, _event=None) -> None:
+        self._hover = False
+        self._draw()
+
+    def _press(self, event) -> None:
+        try:
+            self._start = (
+                event.x_root,
+                event.y_root,
+                self.window.winfo_width(),
+                self.window.winfo_height(),
+            )
+        except tk.TclError:
+            self._start = None
+
+    def _drag(self, event) -> None:
+        if self._start is None:
+            return
+        x0, y0, width, height = self._start
+        min_w, min_h = self.window.minsize()
+        new_w = max(max(min_w, 120), width + (event.x_root - x0))
+        new_h = max(max(min_h, 60), height + (event.y_root - y0))
+        try:
+            self.window.geometry(f"{new_w}x{new_h}")
+        except tk.TclError:
+            pass
+
+    def _release(self, _event=None) -> None:
+        self._start = None
+        save = getattr(self.window, "_save_geometry", None)
+        if save is not None:
+            try:
+                save()
+            except Exception:
+                pass
 
 
 class MiniChannel(tk.Frame):
@@ -242,6 +324,11 @@ class MiniMixer(tk.Toplevel):
         self._refresh_item = self.canvas.create_window(
             0, 0, window=self.refresh_btn, anchor="ne"
         )
+
+        # Poignée de redimensionnement, toujours visible dans le coin.
+        self.grip = ResizeGrip(self, self)
+        self.grip.place(relx=1.0, rely=1.0, x=-1, y=-1, anchor="se")
+        tk.Misc.tkraise(self.grip)
 
         self.canvas.bind("<Configure>", self._on_resize)
         self.bind("<Configure>", self._on_configure)
