@@ -188,19 +188,27 @@ def _spawn(script_path: str) -> None:
 
 
 def _wait_for_exit(pid: int, tries: int = 40) -> list[str]:
+    """Lignes batch qui attendent la fin du processus `pid`.
+
+    Pas de pipe « tasklist | findstr » : dans un cmd.exe sans console
+    (DETACHED_PROCESS), findstr reste bloqué et le script n'avance jamais.
+    La sortie de tasklist passe par un fichier temporaire.
+    """
     return [
         "@echo off",
+        'set "OWM_LOG=%~dpn0.log"',
         f'set "OWM_PID={pid}"',
         "set /a OWM_WAIT=0",
         ":wait",
-        'tasklist /FI "PID eq %OWM_PID%" /NH 2>nul'
-        ' | findstr /C:"%OWM_PID%" >nul 2>&1',
+        'tasklist /FI "PID eq %OWM_PID%" /NH > "%OWM_LOG%" 2>&1',
+        'findstr /C:"%OWM_PID%" "%OWM_LOG%" >nul 2>&1',
         "if errorlevel 1 goto gone",
         "set /a OWM_WAIT+=1",
         f"if %OWM_WAIT% GEQ {tries} goto gone",
         "ping -n 2 127.0.0.1 >nul",
         "goto wait",
         ":gone",
+        'del "%OWM_LOG%" >nul 2>&1',
     ]
 
 
@@ -224,7 +232,9 @@ def launch_installer_update(downloaded: str, install_dir: str = "") -> None:
     lines = _wait_for_exit(os.getpid()) + [
         "set /a OWM_TRIES=0",
         ":install",
-        f'taskkill /F /T /IM "{exe_name}" >nul 2>&1',
+        # Sans /T : le script est lui-même un enfant de l'application, /T le
+        # tuerait avec elle s'il restait un processus au bout de l'attente.
+        f'taskkill /F /IM "{exe_name}" >nul 2>&1',
         "ping -n 1 127.0.0.1 >nul",
         f'start "" /wait "{setup}" /VERYSILENT /SUPPRESSMSGBOXES '
         "/NORESTART /FORCECLOSEAPPLICATIONS",

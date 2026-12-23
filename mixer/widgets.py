@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ctypes
 import math
 import tkinter as tk
+from ctypes import wintypes
 from tkinter import font as tkfont
 from tkinter import ttk
 
@@ -25,6 +27,66 @@ RED = "#ff5c6c"
 
 def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, float(value)))
+
+
+def _colorref(color: str) -> int:
+    value = color.lstrip("#")
+    red, green, blue = (
+        int(value[0:2], 16),
+        int(value[2:4], 16),
+        int(value[4:6], 16),
+    )
+    return red | (green << 8) | (blue << 16)
+
+
+def apply_dark_titlebar(
+    window, caption: str = BG, text: str = TEXT, border: str = HOVER
+) -> None:
+    """Barre de titre sombre (Windows 10 2004+ et Windows 11).
+
+    Ignoré sans erreur sur les versions de Windows qui ne connaissent pas
+    ces attributs DWM.
+    """
+    try:
+        dwmapi = ctypes.WinDLL("dwmapi", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        set_attribute = dwmapi.DwmSetWindowAttribute
+        set_attribute.argtypes = [
+            wintypes.HWND,
+            wintypes.DWORD,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+        ]
+        set_attribute.restype = ctypes.c_long
+        user32.GetParent.argtypes = [wintypes.HWND]
+        user32.GetParent.restype = wintypes.HWND
+        window.update_idletasks()
+        hwnd = 0
+        try:
+            hwnd = int(window.wm_frame(), 16)
+        except Exception:
+            hwnd = 0
+        if not hwnd:
+            hwnd = user32.GetParent(
+                wintypes.HWND(window.winfo_id())
+            ) or window.winfo_id()
+
+        def put(attribute: int, value: int) -> bool:
+            data = ctypes.c_uint(value)
+            result = set_attribute(
+                hwnd, attribute, ctypes.byref(data), ctypes.sizeof(data)
+            )
+            return result == 0
+
+        # 20 : mode sombre (19 sur les premières versions de Windows 10).
+        if not put(20, 1):
+            put(19, 1)
+        # 35 : couleur de la barre, 36 : couleur du texte, 34 : bordure.
+        put(35, _colorref(caption))
+        put(36, _colorref(text))
+        put(34, _colorref(border))
+    except Exception:
+        pass
 
 
 def rounded_rect(canvas: tk.Canvas, x1, y1, x2, y2, radius, **kwargs):

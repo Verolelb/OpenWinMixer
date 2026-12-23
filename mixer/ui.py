@@ -49,6 +49,7 @@ from .widgets import (
     PillButton,
     ScrollFrame,
     Slider,
+    apply_dark_titlebar,
 )
 from .wininfo import (
     WindowApp,
@@ -502,6 +503,7 @@ class AddAppDialog(tk.Toplevel):
         y = self.app.root.winfo_rooty() + 60
         self.geometry(f"{self.WIDTH}x{self.HEIGHT}+{x}+{y}")
         self.grab_set()
+        apply_dark_titlebar(self)
         self.after(80, search.focus_set)
 
     def _filter(self) -> None:
@@ -632,6 +634,7 @@ class MixerApp:
         self.root.option_add("*TCombobox*Listbox.font", default_font)
         self._configure_style()
         self._set_window_icon()
+        apply_dark_titlebar(self.root)
 
     def _configure_style(self) -> None:
         style = ttk.Style(self.root)

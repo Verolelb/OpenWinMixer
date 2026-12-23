@@ -16,7 +16,14 @@ import tkinter as tk
 from tkinter import ttk
 
 from .i18n import tr
-from .widgets import AppIcon, BG, IconButton, ROW, Slider
+from .widgets import (
+    BG,
+    ROW,
+    AppIcon,
+    IconButton,
+    Slider,
+    apply_dark_titlebar,
+)
 
 ASSETS_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets"
@@ -251,6 +258,7 @@ class MiniMixer(tk.Toplevel):
             y = max(0, screen_h - height - 110)
             geometry = f"{width}x{height}+{x}+{y}"
         self.geometry(geometry)
+        apply_dark_titlebar(self)
 
     # ------------------------------------------------------------------ topmost
     def _toggle_topmost(self) -> None:
