@@ -7,6 +7,8 @@ import os
 import tempfile
 from pathlib import Path
 
+from .i18n import CODES
+
 
 def app_data_dir() -> Path:
     override = os.environ.get("OPENWINMIXER_CONFIG")
@@ -42,6 +44,7 @@ class Config:
         self.mini_geometry = ""
         self.always_on_top = False
         self.mini_on_top = True
+        self.language = "fr"
         self.load()
 
     def load(self) -> None:
@@ -65,6 +68,9 @@ class Config:
         mini_top = raw.get("mini_on_top")
         if isinstance(mini_top, bool):
             self.mini_on_top = mini_top
+        language = raw.get("language")
+        if isinstance(language, str) and language in CODES:
+            self.language = language
         routes = raw.get("routes")
         if isinstance(routes, dict):
             for flow in ("render", "capture"):
@@ -131,6 +137,7 @@ class Config:
             "mini_geometry": self.mini_geometry,
             "always_on_top": self.always_on_top,
             "mini_on_top": self.mini_on_top,
+            "language": self.language,
         }
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)

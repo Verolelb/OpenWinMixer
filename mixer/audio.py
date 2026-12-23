@@ -17,6 +17,7 @@ from pycaw.utils import AudioUtilities
 
 from . import routing
 from .config import Config
+from .i18n import tr
 from .wininfo import app_display_name, process_exe
 
 SYSTEM_KEY = "system:sounds"
@@ -221,7 +222,9 @@ class AudioBackend:
             )
         except Exception as exc:
             if flow == self.flow:
-                self.last_error = f"Périphériques audio illisibles ({exc})"
+                self.last_error = tr(
+                    "Périphériques audio illisibles ({error})", error=exc
+                )
             return self._devices[flow]
         self._devices[flow] = [
             d for d in devices if getattr(d, "FriendlyName", "")
@@ -331,9 +334,9 @@ class AudioBackend:
         if self.flow != FLOW_RENDER:
             return ""
         if device_id not in self._device_by_id[FLOW_RENDER]:
-            return "Périphérique introuvable."
+            return tr("Périphérique introuvable.")
         if not routing.set_default_endpoint(device_id):
-            return "Impossible de définir la sortie par défaut de Windows."
+            return tr("Impossible de définir la sortie par défaut de Windows.")
         self._route_cache.clear()
         return ""
 
@@ -346,7 +349,7 @@ class AudioBackend:
     ) -> str:
         """Route une application vers un périphérique. Renvoie un message d'erreur."""
         if not self.routing_available:
-            return (
+            return tr(
                 "Le choix du périphérique par application demande "
                 "Windows 10 1803 ou plus récent."
             )
@@ -358,11 +361,11 @@ class AudioBackend:
             if channel is not None:
                 pids = list(channel.pids)
         if not pids:
-            return "Lancez l'application pour changer son périphérique."
+            return tr("Lancez l'application pour changer son périphérique.")
         try:
             failures = routing.set_endpoint(pids, flow, device_id)
         except Exception as exc:
-            return f"Routage impossible : {exc}"
+            return tr("Routage impossible : {error}", error=exc)
         self._route_cache.pop((key, flow), None)
         if device_id:
             self.config.set_route(
@@ -375,7 +378,7 @@ class AudioBackend:
             self.config.clear_route(flow, key)
         self.config.save()
         if failures:
-            return (
+            return tr(
                 "Certaines sessions refusent le changement : "
                 "relancez la lecture de l'application."
             )
@@ -466,7 +469,7 @@ class AudioBackend:
             return name
         if display_name and not display_name.startswith("@"):
             return display_name
-        return f"Processus {pid}"
+        return tr("Processus {pid}", pid=pid)
 
     def _read_session(self, enumerator, index: int, device) -> SessionHandle | None:
         try:
@@ -508,7 +511,11 @@ class AudioBackend:
                 state=state,
                 is_system=is_system,
                 key=key,
-                name="Sons système" if is_system else self._app_name(exe, display_name, pid),
+                name=(
+                    tr("Sons système")
+                    if is_system
+                    else self._app_name(exe, display_name, pid)
+                ),
                 volume_value=value,
                 muted=muted,
             )

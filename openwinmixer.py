@@ -12,7 +12,8 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from mixer.config import log_path  # noqa: E402
+from mixer.config import Config, log_path  # noqa: E402
+from mixer.i18n import set_language, tr  # noqa: E402
 from mixer.ui import enable_dpi_awareness, run  # noqa: E402
 
 
@@ -31,6 +32,10 @@ def _log_fatal() -> str:
 def main() -> int:
     enable_dpi_awareness()
     try:
+        set_language(Config().language)
+    except Exception:
+        pass
+    try:
         run()
     except Exception:
         path = _log_fatal()
@@ -39,8 +44,12 @@ def main() -> int:
 
             messagebox.showerror(
                 "OpenWinMixer",
-                "L'application n'a pas pu démarrer.\n\n"
-                + (f"Détails dans :\n{path}" if path else "Aucun journal disponible."),
+                tr("L'application n'a pas pu démarrer.\n\n")
+                + (
+                    tr("Détails dans :\n{path}", path=path)
+                    if path
+                    else tr("Aucun journal disponible.")
+                ),
             )
         except Exception:
             pass

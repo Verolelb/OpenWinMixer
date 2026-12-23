@@ -7,6 +7,7 @@ import os
 from collections import deque
 from ctypes import wintypes
 
+from .i18n import tr
 from .wininfo import RESTORE_MESSAGE_NAME, app_icon_handle
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -180,14 +181,14 @@ class TrayIcon:
         on_open,
         on_quit,
         on_mini=None,
-        tooltip: str = "OpenWinMixer — table de mixage",
+        tooltip: str | None = None,
         icon_path: str | None = None,
     ) -> None:
         self.root = root
         self.on_open = on_open
         self.on_quit = on_quit
         self.on_mini = on_mini
-        self.tooltip = tooltip
+        self.tooltip = tooltip or tr("OpenWinMixer — table de mixage")
         self._icon_path = icon_path
         self.available = False
         self._hwnd = None
@@ -289,6 +290,19 @@ class TrayIcon:
             shell32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(data))
         )
 
+    def set_tooltip(self, text: str) -> None:
+        """Met à jour l'infobulle (changement de langue)."""
+        self.tooltip = text
+        if not (self._added and self._hwnd):
+            return
+        try:
+            data = self._base_data()
+            data.uFlags = NIF_TIP
+            data.szTip = text[:127]
+            shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(data))
+        except Exception:
+            pass
+
     # ------------------------------------------------------------------ events
     def _wndproc(self, hwnd, message, wparam, lparam):
         # Aucun appel Tk ici : on dépose juste l'événement, la boucle Tk le
@@ -330,13 +344,17 @@ class TrayIcon:
             return
         command = 0
         try:
-            user32.AppendMenuW(menu, MF_STRING, ID_OPEN, "Ouvrir OpenWinMixer")
+            user32.AppendMenuW(
+                menu, MF_STRING, ID_OPEN, tr("Ouvrir OpenWinMixer")
+            )
             if self.on_mini is not None:
                 user32.AppendMenuW(
-                    menu, MF_STRING, ID_MINI, "Mini mixer flottant"
+                    menu, MF_STRING, ID_MINI, tr("Mini mixer flottant")
                 )
             user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
-            user32.AppendMenuW(menu, MF_STRING, ID_QUIT, "Quitter OpenWinMixer")
+            user32.AppendMenuW(
+                menu, MF_STRING, ID_QUIT, tr("Quitter OpenWinMixer")
+            )
             point = wintypes.POINT()
             user32.GetCursorPos(ctypes.byref(point))
             user32.SetForegroundWindow(self._hwnd)

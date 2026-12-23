@@ -7,6 +7,8 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 
+from .i18n import font_family, ui_font
+
 BG = "#121317"
 PANEL = "#191b21"
 ROW = "#1b1e25"
@@ -346,7 +348,7 @@ class AppIcon(tk.Canvas):
             size // 2 + 1,
             text=self._letter.upper(),
             fill="#9db4ff",
-            font=("Segoe UI Semibold", -font_px),
+            font=(font_family(), -font_px, "bold"),
         )
 
 
@@ -527,10 +529,13 @@ class PillButton(tk.Canvas):
         fg: str = TEXT,
         height: int = 32,
         padx: int = 16,
-        font: tuple = ("Segoe UI Semibold", 9),
+        font: tuple | None = None,
         active_fill: str | None = None,
     ) -> None:
-        self._label_font = tkfont.Font(family=font[0], size=font[1])
+        if font is None:
+            font = ui_font(9, bold=True)
+        weight = "bold" if "bold" in font[2:] else "normal"
+        self._label_font = tkfont.Font(family=font[0], size=font[1], weight=weight)
         self._padx = padx
         width = self._label_font.measure(text) + padx * 2
         super().__init__(

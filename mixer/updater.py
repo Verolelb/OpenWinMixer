@@ -11,6 +11,7 @@ import tempfile
 import urllib.request
 
 from . import __version__
+from .i18n import tr
 
 RELEASES_API = (
     "https://api.github.com/repos/Verolelb/OpenWinMixer/releases/latest"
@@ -126,7 +127,7 @@ def fetch_latest_release(timeout: float = 12.0) -> dict:
 def download_asset(asset: dict, timeout: float = 90.0) -> str:
     url = str(asset.get("url") or "")
     if not url:
-        raise RuntimeError("Fichier de mise à jour introuvable.")
+        raise RuntimeError(tr("Fichier de mise à jour introuvable."))
     handle, path = tempfile.mkstemp(
         prefix="OpenWinMixer-update-", suffix=".exe"
     )
@@ -147,12 +148,12 @@ def download_asset(asset: dict, timeout: float = 90.0) -> str:
         size = os.path.getsize(path)
         expected_size = int(asset.get("size") or 0)
         if expected_size and size != expected_size:
-            raise RuntimeError("Téléchargement incomplet.")
+            raise RuntimeError(tr("Téléchargement incomplet."))
         digest = str(asset.get("digest") or "")
         if digest.lower().startswith("sha256:"):
             expected = digest.split(":", 1)[1].strip().lower()
             if hasher.hexdigest().lower() != expected:
-                raise RuntimeError("Fichier de mise à jour corrompu.")
+                raise RuntimeError(tr("Fichier de mise à jour corrompu."))
         return path
     except Exception:
         try:

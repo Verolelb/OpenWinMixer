@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 import sys
 
+from .i18n import tr
+
 try:
     import winreg
 except ImportError:  # pragma: no cover - hors Windows
@@ -48,7 +50,7 @@ def is_enabled() -> bool:
 def enable() -> str:
     """Active le démarrage automatique. Retourne un message d'erreur, ou ''."""
     if winreg is None:
-        return "Démarrage automatique indisponible sur ce système."
+        return tr("Démarrage automatique indisponible sur ce système.")
     try:
         with winreg.CreateKeyEx(
             winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE
@@ -57,7 +59,9 @@ def enable() -> str:
                 key, VALUE_NAME, 0, winreg.REG_SZ, launch_command()
             )
     except OSError as exc:
-        return f"Impossible d'activer le démarrage automatique : {exc}"
+        return tr(
+            "Impossible d'activer le démarrage automatique : {error}", error=exc
+        )
     return ""
 
 
@@ -73,7 +77,10 @@ def disable() -> str:
     except FileNotFoundError:
         return ""
     except OSError as exc:
-        return f"Impossible de désactiver le démarrage automatique : {exc}"
+        return tr(
+            "Impossible de désactiver le démarrage automatique : {error}",
+            error=exc,
+        )
     return ""
 
 
@@ -84,8 +91,8 @@ def set_enabled(enabled: bool) -> str:
         return problem
     if is_enabled() != enabled:
         return (
-            "Le démarrage automatique n'a pas pu être enregistré."
+            tr("Le démarrage automatique n'a pas pu être enregistré.")
             if enabled
-            else "Le démarrage automatique n'a pas pu être désactivé."
+            else tr("Le démarrage automatique n'a pas pu être désactivé.")
         )
     return ""

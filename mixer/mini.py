@@ -15,6 +15,7 @@ import os
 import tkinter as tk
 from tkinter import ttk
 
+from .i18n import tr
 from .widgets import AppIcon, BG, IconButton, ROW, Slider
 
 ASSETS_DIR = os.path.join(
@@ -185,7 +186,7 @@ class MiniMixer(tk.Toplevel):
         self._geo_job = None
         self._layout_job = None
         self._photo_cache: dict[tuple[str, int], object] = {}
-        self.title("Mini mixer — OpenWinMixer")
+        self.title(tr("Mini mixer — OpenWinMixer"))
         self.configure(bg=BG)
         self.on_top = app.config.mini_on_top
         self.attributes("-topmost", self.on_top)

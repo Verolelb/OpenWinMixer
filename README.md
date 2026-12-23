@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.5.0.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.0.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.5.0.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.5.0.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.0.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.0.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-2f6df6?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -61,8 +61,11 @@ moment où on regarde. OpenWinMixer affiche tout dans une seule fenêtre :
   avec juste les icônes, les curseurs et les boutons muet. Redimensionnez-la
   librement : icônes, curseurs et boutons grandissent ou rétrécissent tous
   proportionnellement.
-- **Démarrage avec Windows** : une case à cocher dans les réglages lance
-  OpenWinMixer automatiquement à l'ouverture de votre session.
+- **Boutons en clair** : **Démarrer avec Windows** (lance l'application à
+  l'ouverture de votre session) et **Premier plan** (garde la fenêtre au-dessus
+  des autres), directement dans la fenêtre.
+- **Dix langues** : français, anglais, espagnol, italien, polonais, russe,
+  chinois, allemand, portugais et japonais, avec le bouton **Langue**.
 - **Mise à jour intégrée** : l'application vérifie elle-même si une version
   plus récente existe sur GitHub.
 
@@ -101,12 +104,12 @@ autres, avec les outils audio officiels de Windows.
 Deux choix, pour le même résultat :
 
 - **L'installateur (recommandé)** :
-  [télécharger `OpenWinMixer-Setup-1.5.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.5.0.exe),
+  [télécharger `OpenWinMixer-Setup-1.6.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.0.exe),
   puis double-cliquer dessus. Il installe OpenWinMixer pour votre compte
   (aucun droit administrateur demandé), ajoute un raccourci dans le menu
   Démarrer et un désinstalleur dans **Paramètres > Applications**.
 - **La version portable** :
-  [télécharger `OpenWinMixer-Portable-1.5.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.5.0.exe)
+  [télécharger `OpenWinMixer-Portable-1.6.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.0.exe)
   (ou passer par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
   puis double-cliquer dessus. Rien à installer.
 
@@ -130,7 +133,8 @@ signé (cela coûte cher et le projet est tout jeune). Cliquez sur
   curseur **Général** (volume du périphérique choisi) et le bouton
   **Actualiser** ;
 - en dessous, la liste **APPLICATIONS** : une ligne par application ;
-- en haut à droite, à côté de l'épingle, l'icône **Réglages** (roue dentée) ;
+- sous ces contrôles, les boutons **Démarrer avec Windows** et
+  **Premier plan**, puis le bouton **Langue** à droite ;
 - tout en bas, la barre d'état et le bouton **Mise à jour**.
 
 Au tout premier lancement, la liste peut être presque vide ou ne montrer que
@@ -201,10 +205,15 @@ Le bouton **↻** relit les sessions immédiatement.
 - Le bouton **réduire** classique envoie la fenêtre dans la barre des tâches.
 - Vos réglages et vos applications épinglées sont enregistrés à la fermeture et
   à la sortie par le menu **Quitter**.
-- **Ouvrir au démarrage de Windows** : cliquez sur l'icône **Réglages** (roue
-  dentée, en haut à droite) puis cochez **« Ouvrir OpenWinMixer au démarrage de
-  Windows »**. L'application se lance alors toute seule à chaque ouverture de
-  votre session Windows. Décochez la case pour revenir en arrière.
+- **Démarrer avec Windows** : cliquez sur ce bouton (il devient bleu) pour
+  lancer OpenWinMixer automatiquement à chaque ouverture de votre session
+  Windows. Cliquez à nouveau pour désactiver.
+- **Premier plan** : cliquez sur ce bouton (il devient bleu) pour garder la
+  fenêtre principale au-dessus des autres fenêtres. Le mini mixer a sa propre
+  épingle, active par défaut.
+- **Langue** : cliquez sur le bouton **Langue** puis choisissez parmi français,
+  anglais, espagnol, italien, polonais, russe, chinois, allemand, portugais et
+  japonais. Toute l'interface change immédiatement et le choix est enregistré.
 
 ### Comprendre chaque bouton de la fenêtre
 
@@ -222,9 +231,10 @@ Le bouton **↻** relit les sessions immédiatement.
 | **Icône marque-page** | Épingle l'application : elle reste affichée sans session audio et retrouve son volume dès qu'elle en ouvre une. Cliquer à nouveau pour la retirer. |
 | **× sur une ligne** | Retire la ligne de la table **sans effacer ses réglages**. Elle reste disponible dans **+ Ajouter une application** pour la remettre. |
 | **Sortie · Par défaut ▾** (sous chaque application) | Choisit la sortie — ou l'entrée en mode Entrées — vers laquelle Windows envoie le son de cette application. « Par défaut » suit la sortie par défaut de Windows, dont le nom est affiché entre parenthèses. Demande Windows 10 1803 ou plus récent. |
-| **Épingle de l'en-tête** | Garde la fenêtre principale au premier plan (l'épingle devient bleue). Le mini mixer a sa propre épingle, active par défaut. |
+| **Démarrer avec Windows** | Lance OpenWinMixer automatiquement à l'ouverture de votre session Windows (bouton bleu = activé). Cliquer à nouveau pour désactiver. |
+| **Premier plan** | Garde la fenêtre principale au-dessus des autres fenêtres (bouton bleu = activé). Le mini mixer a sa propre épingle, active par défaut. |
+| **Langue** | Choisit la langue de l'interface : français, anglais, espagnol, italien, polonais, russe, chinois, allemand, portugais ou japonais. Le changement est immédiat et enregistré. |
 | **Mini mixer** | Ouvre ou ferme la petite fenêtre flottante. Redimensionnez-la librement : tout son contenu (icônes, curseurs, boutons) s'adapte proportionnellement. |
-| **Réglages** (roue dentée) | Ouvre les réglages : cochez **« Ouvrir OpenWinMixer au démarrage de Windows »** pour lancer l'application automatiquement à l'ouverture de votre session. |
 | **Mise à jour** | Vérifie sur GitHub s'il existe une version plus récente. Au démarrage, une vérification silencieuse et rapide a lieu : si l'application est à jour, rien ne s'affiche ; sinon le bouton indique la nouvelle version et un message apparaît dans la barre d'état. Avec l'installateur, elle télécharge et lance le nouveau setup ; avec l'exe portable, elle remplace `OpenWinMixer.exe` puis relance l'application. Rien n'est installé sans confirmation. |
 
 Dès qu'une application ouvre une fenêtre, sa ligne apparaît tout de suite en
@@ -354,8 +364,8 @@ nouveau.
 
 ### Fichiers de configuration
 
-- Préférences, sortie/entrée choisies et applications épinglées :
-  `%APPDATA%\OpenWinMixer\config.json`
+- Préférences (dont la langue de l'interface), sortie/entrée choisies et
+  applications épinglées : `%APPDATA%\OpenWinMixer\config.json`
 - Journal en cas d'erreur :
   `%LOCALAPPDATA%\OpenWinMixer\openwinmixer.log`
 - Démarrage automatique (seulement si l'option est cochée) : valeur
@@ -394,6 +404,8 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
   supplémentaire.
 - Mini mixer mis à l'échelle proportionnellement à sa fenêtre ; icônes lissées
   avec Pillow.
+- Interface traduite en dix langues (`mixer/locales/`), langue choisie par le
+  bouton **Langue** et enregistrée dans `config.json`.
 - Exécutables versionnés (`OpenWinMixer-Setup-<version>.exe`,
   `OpenWinMixer-Portable-<version>.exe`) : PyInstaller, Inno Setup
   (`installer.iss`) et `build_release.cmd`, qui met aussi à jour les liens de
@@ -447,8 +459,11 @@ shows everything in one window:
 - **A floating mini mixer**: a small always-within-reach window with just app
   icons, sliders and mute buttons. Resize it freely: icons, sliders and buttons
   all grow or shrink proportionally.
-- **Start with Windows**: a checkbox in the settings launches OpenWinMixer
-  automatically when you sign in to Windows.
+- **Plain-text buttons**: **Start with Windows** (launches the app when you sign
+  in) and **Always on top** (keeps the window above others), right in the main
+  window.
+- **Ten languages**: French, English, Spanish, Italian, Polish, Russian,
+  Chinese, German, Portuguese and Japanese, with the **Language** button.
 - **Built-in update**: the app checks by itself whether a newer version exists
   on GitHub.
 
@@ -487,12 +502,12 @@ apps' sound through the official Windows audio interfaces.
 Two choices, same result:
 
 - **Installer (recommended)**:
-  [download `OpenWinMixer-Setup-1.5.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.5.0.exe)
+  [download `OpenWinMixer-Setup-1.6.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.0.exe)
   and double-click it. It installs OpenWinMixer for your account (no admin
   rights needed), adds a Start Menu shortcut and an uninstaller in
   **Settings > Apps**.
 - **Portable build**:
-  [download `OpenWinMixer-Portable-1.5.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.5.0.exe)
+  [download `OpenWinMixer-Portable-1.6.0.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.0.exe)
   (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page),
   then double-click it. Nothing to install.
 
@@ -514,7 +529,8 @@ When it opens, you see the mixer:
 - at the top, the device menu, the **Set as default** button, the **Master**
   slider (volume of the selected device) and the **Refresh** button;
 - below, the **APPLICATIONS** list: one row per app;
-- at the top right, next to the pin, the **Settings** icon (gear);
+- below these controls, the **Start with Windows** and **Always on top**
+  buttons, then the **Language** button on the right;
 - at the bottom, the status bar and the **Update** button.
 
 On the very first launch, the list may be almost empty or only show "Windows
@@ -579,9 +595,14 @@ immediately.
 - The regular **minimize** button sends the window to the taskbar.
 - Your settings and pinned apps are saved when closing and when quitting from
   the menu.
-- **Open at Windows startup**: click the **Settings** icon (gear, top right)
-  then tick **"Ouvrir OpenWinMixer au démarrage de Windows"**. The app then
-  starts by itself whenever you sign in to Windows. Untick the box to undo it.
+- **Start with Windows**: click this button (it turns blue) to launch
+  OpenWinMixer automatically whenever you sign in to Windows. Click again to
+  turn it off.
+- **Always on top**: click this button (it turns blue) to keep the main window
+  above other windows. The mini mixer has its own pin, enabled by default.
+- **Language**: click the **Language** button and pick French, English,
+  Spanish, Italian, Polish, Russian, Chinese, German, Portuguese or Japanese.
+  The whole interface changes immediately and the choice is saved.
 
 ### What every button in the window does
 
@@ -599,9 +620,10 @@ immediately.
 | **Bookmark icon** | Pins the app: it stays visible without an audio session and gets its volume back as soon as it opens one. Click again to unpin. |
 | **× on a row** | Removes the row from the mixer **without erasing its settings**. It stays available in **+ Add an application** to put it back. |
 | **Output · Default ▾** (under each app) | Chooses the output — or input in Inputs mode — that Windows sends this app's sound to. "Default" follows the Windows default output, whose name is shown in parentheses. Needs Windows 10 1803 or newer. |
-| **Header pin icon** | Keeps the main window always on top (the pin turns blue). The mini mixer has its own pin, enabled by default. |
+| **Start with Windows** | Launches OpenWinMixer automatically when you sign in to Windows (blue button = on). Click again to turn it off. |
+| **Always on top** | Keeps the main window above other windows (blue button = on). The mini mixer has its own pin, enabled by default. |
+| **Language** | Chooses the interface language: French, English, Spanish, Italian, Polish, Russian, Chinese, German, Portuguese or Japanese. The change is immediate and saved. |
 | **Mini mixer** | Opens or closes the small floating window. Resize it freely: all its content (icons, sliders, buttons) scales proportionally. |
-| **Settings** (gear) | Opens the settings: tick **"Ouvrir OpenWinMixer au démarrage de Windows"** to start the app automatically when you sign in. |
 | **Update** | Checks GitHub for a newer version. At startup a quick silent check runs: if the app is up to date, nothing appears; otherwise the button shows the new version and a message appears in the status bar. With the installer, it downloads and runs the new setup; with the portable exe, it replaces `OpenWinMixer.exe` and restarts the app. Nothing is installed without confirmation. |
 
 As soon as an app opens a window, its row appears right away as "waiting for
@@ -718,8 +740,8 @@ can pin it again.
 
 ### Configuration files
 
-- Preferences, selected output/input and pinned apps:
-  `%APPDATA%\OpenWinMixer\config.json`
+- Preferences (including the interface language), selected output/input and
+  pinned apps: `%APPDATA%\OpenWinMixer\config.json`
 - Error log:
   `%LOCALAPPDATA%\OpenWinMixer\openwinmixer.log`
 - Automatic startup (only when the option is ticked): value `OpenWinMixer` in
@@ -755,6 +777,8 @@ These files stay on the computer and are not versioned.
 - Native notification icon through `Shell_NotifyIconW`, with no extra
   dependency.
 - Mini mixer scaled proportionally to its window; icons smoothed with Pillow.
+- Interface translated into ten languages (`mixer/locales/`), chosen with the
+  **Language** button and saved in `config.json`.
 - Versioned executables (`OpenWinMixer-Setup-<version>.exe`,
   `OpenWinMixer-Portable-<version>.exe`): PyInstaller, Inno Setup
   (`installer.iss`) and `build_release.cmd`, which also updates the README

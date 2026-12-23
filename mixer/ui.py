@@ -15,6 +15,14 @@ import webbrowser
 from tkinter import messagebox, ttk
 
 from . import __version__, startup, updater
+from .i18n import (
+    LANGUAGES,
+    font_family,
+    language_label,
+    set_language,
+    tr,
+    ui_font,
+)
 from .audio import (
     ALL_DEVICES,
     FLOW_CAPTURE,
@@ -61,6 +69,10 @@ ASSETS_DIR = os.path.join(
 )
 WINDOW_TITLE = "OpenWinMixer — table de mixage Windows"
 DONATE_URL = "https://paypal.me/NicolasDEROUSSEAUX"
+
+
+def window_title() -> str:
+    return tr(WINDOW_TITLE)
 
 
 def enable_dpi_awareness() -> None:
@@ -136,7 +148,7 @@ class ChannelRow(tk.Frame):
             text="",
             bg=ROW,
             fg=TEXT,
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, bold=True),
             anchor="w",
             width=30,
         )
@@ -146,7 +158,7 @@ class ChannelRow(tk.Frame):
             text="",
             bg=ROW,
             fg=MUTED,
-            font=("Segoe UI", 8),
+            font=ui_font(8),
             anchor="w",
             width=40,
         )
@@ -157,7 +169,7 @@ class ChannelRow(tk.Frame):
             text="",
             bg="#20242e",
             fg=MUTED,
-            font=("Segoe UI", 8),
+            font=ui_font(8),
             padx=8,
             pady=2,
             cursor="hand2",
@@ -195,7 +207,7 @@ class ChannelRow(tk.Frame):
             text="100 %",
             bg=ROW,
             fg=TEXT,
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, bold=True),
             width=5,
             anchor="e",
         )
@@ -218,7 +230,7 @@ class ChannelRow(tk.Frame):
         show_route: bool = True,
     ) -> None:
         self._system = channel.is_system
-        self.name.configure(text=channel.name or "Application")
+        self.name.configure(text=channel.name or tr("Application"))
         self.sub.configure(text=self._subtitle(channel, show_device, flow))
         self._update_route(channel, flow, show_route)
 
@@ -257,14 +269,14 @@ class ChannelRow(tk.Frame):
                 self.route_btn.pack_forget()
                 self._route_shown = False
             return
-        prefix = "Entrée" if flow == FLOW_CAPTURE else "Sortie"
+        prefix = tr("Entrée") if flow == FLOW_CAPTURE else tr("Sortie")
         if channel.route_device_name:
             text = f"{prefix} · {short_device(channel.route_device_name, 30)}   ▾"
         elif channel.default_device_name:
             default = short_device(channel.default_device_name, 22)
-            text = f"{prefix} · Par défaut ({default})   ▾"
+            text = f"{prefix} · {tr('Par défaut ({name})', name=default)}   ▾"
         else:
-            text = f"{prefix} · Par défaut   ▾"
+            text = f"{prefix} · {tr('Par défaut')}   ▾"
         self.route_btn.configure(text=text)
         if not self._route_shown:
             self.route_btn.pack(anchor="w", pady=(6, 0))
@@ -273,33 +285,36 @@ class ChannelRow(tk.Frame):
     def _subtitle(self, channel: Channel, show_device: bool, flow: str = FLOW_RENDER) -> str:
         parts: list[str] = []
         if channel.is_system:
-            parts.append("Sons système Windows")
+            parts.append(tr("Sons système Windows"))
         elif channel.exe:
             parts.append(os.path.basename(channel.exe))
             base_name = app_display_name(channel.exe)
             if channel.name and channel.name.casefold() != base_name.casefold():
                 parts.append(base_name)
         else:
-            parts.append("application")
+            parts.append(tr("application"))
         if channel.pids:
             parts.append(f"PID {channel.pids[0]}")
         if channel.has_session:
-            parts.append("en lecture" if channel.active else "silencieux")
+            parts.append(tr("en lecture") if channel.active else tr("silencieux"))
             if channel.session_count > 1:
-                parts.append(f"{channel.session_count} sessions")
+                parts.append(tr("{count} sessions", count=channel.session_count))
             if show_device and len(channel.device_names) == 1:
                 parts.append(short_device(channel.device_names[0]))
         elif channel.device_names:
             if channel.active:
-                parts.append("en lecture")
+                parts.append(tr("en lecture"))
             parts.append(
-                "sur " + short_device(" / ".join(channel.device_names))
+                tr(
+                    "sur {devices}",
+                    devices=short_device(" / ".join(channel.device_names)),
+                )
             )
         else:
             parts.append(
-                "en attente de micro"
+                tr("en attente de micro")
                 if flow == FLOW_CAPTURE
-                else "en attente d'audio"
+                else tr("en attente d'audio")
             )
         return "  ·  ".join(parts)
 
@@ -345,7 +360,7 @@ class AddAppDialog(tk.Toplevel):
     def __init__(self, app: "MixerApp") -> None:
         super().__init__(app.root)
         self.app = app
-        self.title("Ajouter une application")
+        self.title(tr("Ajouter une application"))
         logo = os.path.join(ASSETS_DIR, "logo.ico")
         if os.path.isfile(logo):
             try:
@@ -364,18 +379,18 @@ class AddAppDialog(tk.Toplevel):
 
         tk.Label(
             container,
-            text="Ajouter une application",
+            text=tr("Ajouter une application"),
             bg=BG,
             fg=TEXT,
-            font=("Segoe UI Semibold", 15),
+            font=ui_font(15, bold=True),
         ).pack(anchor="w")
         if self.flow == FLOW_CAPTURE:
-            description = (
+            description = tr(
                 "Choisissez une application ouverte : elle restera dans la table, "
                 "même quand elle n'utilise pas le micro, avec le volume que vous réglez."
             )
         else:
-            description = (
+            description = tr(
                 "Choisissez une application ouverte : elle restera dans la table, "
                 "même quand elle ne joue aucun son, avec le volume que vous réglez."
             )
@@ -384,7 +399,7 @@ class AddAppDialog(tk.Toplevel):
             text=description,
             bg=BG,
             fg=MUTED,
-            font=("Segoe UI", 9),
+            font=ui_font(9),
             wraplength=560,
             justify="left",
         ).pack(anchor="w", pady=(4, 12))
@@ -397,7 +412,7 @@ class AddAppDialog(tk.Toplevel):
             fg=TEXT,
             insertbackground=TEXT,
             relief="flat",
-            font=("Segoe UI", 10),
+            font=ui_font(10),
         )
         search.pack(fill="x", ipady=8, padx=1)
         search.bind("<KeyRelease>", lambda _event: self._filter())
@@ -414,7 +429,7 @@ class AddAppDialog(tk.Toplevel):
             activestyle="none",
             highlightthickness=0,
             bd=0,
-            font=("Segoe UI", 10),
+            font=ui_font(10),
             exportselection=False,
         )
         scrollbar = ttk.Scrollbar(
@@ -432,12 +447,12 @@ class AddAppDialog(tk.Toplevel):
         footer = tk.Frame(container, bg=BG)
         footer.pack(fill="x")
         self.count_label = tk.Label(
-            footer, text="", bg=BG, fg=DIM, font=("Segoe UI", 8)
+            footer, text="", bg=BG, fg=DIM, font=ui_font(8)
         )
         self.count_label.pack(side="left")
         PillButton(
             footer,
-            "Épingler",
+            tr("Épingler"),
             self._add_selected,
             bg=BG,
             fill="#2f6df6",
@@ -448,7 +463,7 @@ class AddAppDialog(tk.Toplevel):
         ).pack(side="right")
         PillButton(
             footer,
-            "Annuler",
+            tr("Annuler"),
             self.destroy,
             bg=BG,
             fill="#242833",
@@ -512,9 +527,12 @@ class AddAppDialog(tk.Toplevel):
         if self._visible:
             self.listbox.selection_set(0)
         else:
-            self.listbox.insert("end", "Aucune application trouvée")
+            self.listbox.insert("end", tr("Aucune application trouvée"))
         self.count_label.configure(
-            text=f"{len(self._visible)} application(s) ouverte(s)"
+            text=tr(
+                "{count} application(s) ouverte(s)",
+                count=len(self._visible),
+            )
         )
 
     def _add_selected(self) -> None:
@@ -528,146 +546,13 @@ class AddAppDialog(tk.Toplevel):
         self.destroy()
 
 
-class SettingsDialog(tk.Toplevel):
-    """Petite fenêtre de réglages : démarrage automatique avec Windows."""
-
-    def __init__(self, app: "MixerApp") -> None:
-        super().__init__(app.root)
-        self.app = app
-        self.title("Réglages — OpenWinMixer")
-        logo = os.path.join(ASSETS_DIR, "logo.ico")
-        if os.path.isfile(logo):
-            try:
-                self.iconbitmap(logo)
-            except tk.TclError:
-                pass
-        self.configure(bg=BG)
-        self.resizable(False, False)
-        self.transient(app.root)
-        self.protocol("WM_DELETE_WINDOW", self.close)
-        self.bind("<Escape>", lambda _event: self.close())
-
-        body = tk.Frame(self, bg=BG)
-        body.pack(fill="both", expand=True, padx=24, pady=20)
-        tk.Label(
-            body,
-            text="Réglages",
-            bg=BG,
-            fg=TEXT,
-            font=("Segoe UI Semibold", 15),
-        ).pack(anchor="w")
-        tk.Label(
-            body,
-            text="DÉMARRAGE DE WINDOWS",
-            bg=BG,
-            fg=MUTED,
-            font=("Segoe UI Semibold", 8),
-        ).pack(anchor="w", pady=(16, 4))
-
-        box = tk.Frame(
-            body,
-            bg=ROW,
-            highlightthickness=1,
-            highlightbackground="#252932",
-            highlightcolor="#252932",
-        )
-        box.pack(fill="x")
-        self.startup_var = tk.BooleanVar(value=startup.is_enabled())
-        self.startup_check = tk.Checkbutton(
-            box,
-            text="Ouvrir OpenWinMixer au démarrage de Windows",
-            variable=self.startup_var,
-            command=self._toggle_startup,
-            bg=ROW,
-            fg=TEXT,
-            activebackground=ROW,
-            activeforeground=TEXT,
-            selectcolor="#1c1f27",
-            font=("Segoe UI", 10),
-            anchor="w",
-            justify="left",
-            cursor="hand2",
-            highlightthickness=0,
-            bd=0,
-            padx=12,
-            pady=10,
-        )
-        self.startup_check.pack(fill="x")
-        tk.Label(
-            body,
-            text=(
-                "L'application se lance toute seule à l'ouverture de votre "
-                "session Windows, avec vos réglages et vos applications "
-                "épinglées. Vous pouvez décocher cette case à tout moment."
-            ),
-            bg=BG,
-            fg=MUTED,
-            font=("Segoe UI", 9),
-            wraplength=430,
-            justify="left",
-        ).pack(anchor="w", pady=(8, 16))
-
-        footer = tk.Frame(body, bg=BG)
-        footer.pack(fill="x")
-        PillButton(
-            footer,
-            "Fermer",
-            self.close,
-            bg=BG,
-            fill="#2f6df6",
-            hover="#4a80ff",
-            fg="#ffffff",
-            height=32,
-            padx=18,
-        ).pack(side="right")
-
-        self.update_idletasks()
-        root = app.root
-        width = self.winfo_reqwidth()
-        height = self.winfo_reqheight()
-        try:
-            x = root.winfo_rootx() + max(0, (root.winfo_width() - width) // 2)
-            y = root.winfo_rooty() + max(0, (root.winfo_height() - height) // 2)
-        except tk.TclError:
-            x, y = 200, 200
-        self.geometry(f"+{x}+{y}")
-        self.after(60, self.focus_force)
-
-    def _toggle_startup(self) -> None:
-        wanted = bool(self.startup_var.get())
-        problem = startup.set_enabled(wanted)
-        actual = startup.is_enabled()
-        self.startup_var.set(actual)
-        if problem or actual != wanted:
-            messagebox.showerror(
-                "Démarrage de Windows",
-                problem or "Le réglage n'a pas pu être appliqué.",
-                parent=self,
-            )
-        elif actual:
-            self.app._set_notice(
-                "Démarrage automatique avec Windows activé", 4.0
-            )
-        else:
-            self.app._set_notice(
-                "Démarrage automatique avec Windows désactivé", 4.0
-            )
-
-    def close(self) -> None:
-        if self.app.settings_dialog is self:
-            self.app.settings_dialog = None
-        try:
-            self.destroy()
-        except tk.TclError:
-            pass
-
-
 class MixerApp:
     """Fenêtre et boucle de rafraîchissement."""
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.config = Config()
+        set_language(self.config.language)
         self.backend = AudioBackend(self.config)
         self.session_watcher = SessionWatcher()
         self.session_watcher.start()
@@ -683,7 +568,6 @@ class MixerApp:
         self.device_filter = self.filters[FLOW_RENDER]
         self.icons: dict[str, tk.PhotoImage | None] = {}
         self.icon_pngs: dict[str, bytes | None] = {}
-        self.settings_dialog: SettingsDialog | None = None
         self.rows: dict[str, ChannelRow] = {}
         self._signature = None
         self._device_labels: list[str] = []
@@ -735,16 +619,17 @@ class MixerApp:
 
     # ------------------------------------------------------------------ window
     def _build_window(self) -> None:
-        self.root.title(WINDOW_TITLE)
+        self.root.title(window_title())
         self.root.configure(bg=BG)
         self.root.geometry("980x700")
         self.root.minsize(890, 540)
-        self.root.option_add("*Font", "{Segoe UI} 9")
+        default_font = "{%s} 9" % font_family()
+        self.root.option_add("*Font", default_font)
         self.root.option_add("*TCombobox*Listbox.background", "#1c1f27")
         self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
         self.root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
         self.root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
-        self.root.option_add("*TCombobox*Listbox.font", "{Segoe UI} 9")
+        self.root.option_add("*TCombobox*Listbox.font", default_font)
         self._configure_style()
         self._set_window_icon()
 
@@ -857,14 +742,14 @@ class MixerApp:
             text="OpenWinMixer",
             bg=BG,
             fg=TEXT,
-            font=("Segoe UI Semibold", 19),
+            font=ui_font(19, bold=True),
         ).pack(side="left")
 
         tabs = tk.Frame(top, bg=BG)
         tabs.pack(side="left", padx=(18, 0))
         self.render_tab = PillButton(
             tabs,
-            "Sorties",
+            tr("Sorties"),
             lambda: self.switch_flow(FLOW_RENDER),
             bg=BG,
             fill="#20232b",
@@ -877,7 +762,7 @@ class MixerApp:
         self.render_tab.pack(side="left", padx=(0, 6))
         self.capture_tab = PillButton(
             tabs,
-            "Entrées",
+            tr("Entrées"),
             lambda: self.switch_flow(FLOW_CAPTURE),
             bg=BG,
             fill="#20232b",
@@ -891,7 +776,7 @@ class MixerApp:
 
         self.add_button = PillButton(
             top,
-            "+  Ajouter une application",
+            tr("+  Ajouter une application"),
             self.open_add_dialog,
             bg=BG,
             fill="#2f6df6",
@@ -914,28 +799,21 @@ class MixerApp:
             active_fill="#2f6df6",
         )
         self.mini_button.pack(side="right", padx=(0, 8))
-        self.top_btn = IconButton(
-            top, "pin", self.toggle_always_on_top, bg=BG, size=28
-        )
-        self.top_btn.pack(side="right", padx=(0, 8))
-        self.top_btn.set_active(self.always_on_top)
-        self.settings_btn = IconButton(
-            top, "settings", self.open_settings, bg=BG, size=28
-        )
-        self.settings_btn.pack(side="right", padx=(0, 4))
         self.subtitle = tk.Label(
             header,
-            text="Toutes les applications qui font du son, sur toutes vos sorties audio",
+            text=tr(
+                "Toutes les applications qui font du son, sur toutes vos sorties audio"
+            ),
             bg=BG,
             fg=MUTED,
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         )
         self.subtitle.pack(anchor="w", pady=(1, 14))
 
         controls = tk.Frame(header, bg=BG)
         controls.pack(fill="x")
         self.device_label = tk.Label(
-            controls, text="Sortie", bg=BG, fg=MUTED, font=("Segoe UI", 9)
+            controls, text=tr("Sortie"), bg=BG, fg=MUTED, font=ui_font(9)
         )
         self.device_label.pack(side="left", padx=(0, 8))
         self.device_var = tk.StringVar()
@@ -952,7 +830,7 @@ class MixerApp:
         )
         self.default_btn = PillButton(
             controls,
-            "Définir par défaut",
+            tr("Définir par défaut"),
             self._set_default_output,
             bg=BG,
             fill=PANEL,
@@ -965,7 +843,7 @@ class MixerApp:
 
         PillButton(
             controls,
-            "Actualiser",
+            tr("Actualiser"),
             self.refresh,
             bg=BG,
             fill=PANEL,
@@ -982,7 +860,7 @@ class MixerApp:
             text="—",
             bg=BG,
             fg=TEXT,
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, bold=True),
             width=5,
             anchor="e",
         )
@@ -997,8 +875,54 @@ class MixerApp:
         )
         self.master_slider.pack(side="right", padx=(8, 4))
         tk.Label(
-            controls, text="Général", bg=BG, fg=MUTED, font=("Segoe UI", 9)
+            controls, text=tr("Général"), bg=BG, fg=MUTED, font=ui_font(9)
         ).pack(side="right", padx=(14, 0))
+
+        options = tk.Frame(header, bg=BG)
+        options.pack(fill="x", pady=(10, 0))
+        self.startup_btn = PillButton(
+            options,
+            tr("Démarrer avec Windows"),
+            self.toggle_startup,
+            bg=BG,
+            fill=PANEL,
+            hover="#2c313d",
+            fg=TEXT,
+            height=30,
+            padx=12,
+            active_fill="#2f6df6",
+        )
+        self.startup_btn.pack(side="left")
+        self.startup_btn.set_active(startup.is_enabled())
+        self.top_btn = PillButton(
+            options,
+            tr("Premier plan"),
+            self.toggle_always_on_top,
+            bg=BG,
+            fill=PANEL,
+            hover="#2c313d",
+            fg=TEXT,
+            height=30,
+            padx=12,
+            active_fill="#2f6df6",
+        )
+        self.top_btn.pack(side="left", padx=(8, 0))
+        self.top_btn.set_active(self.always_on_top)
+        self.lang_btn = PillButton(
+            options,
+            tr(
+                "Langue : {language} ▾",
+                language=language_label(self.config.language),
+            ),
+            self._open_language_menu,
+            bg=BG,
+            fill=PANEL,
+            hover="#2c313d",
+            fg=TEXT,
+            height=30,
+            padx=12,
+        )
+        self.lang_btn.pack(side="right")
 
         tk.Frame(self.root, bg="#23262e", height=1).pack(
             fill="x", padx=22, pady=(14, 0)
@@ -1008,18 +932,18 @@ class MixerApp:
         list_header.pack(fill="x", padx=20, pady=(12, 6))
         self.section_label = tk.Label(
             list_header,
-            text="APPLICATIONS",
+            text=tr("APPLICATIONS"),
             bg=BG,
             fg=MUTED,
-            font=("Segoe UI Semibold", 8),
+            font=ui_font(8, bold=True),
         )
         self.section_label.pack(side="left")
         self.hint_label = tk.Label(
             list_header,
-            text="Épinglez une app pour la garder même sans son",
+            text=tr("Épinglez une app pour la garder même sans son"),
             bg=BG,
             fg=DIM,
-            font=("Segoe UI", 8),
+            font=ui_font(8),
         )
         self.hint_label.pack(side="right")
 
@@ -1033,13 +957,13 @@ class MixerApp:
             text="",
             bg=BG,
             fg=MUTED,
-            font=("Segoe UI", 8),
+            font=ui_font(8),
             anchor="w",
         )
         self.status_left.pack(side="left")
         self.update_btn = PillButton(
             status,
-            "Mise à jour",
+            tr("Mise à jour"),
             self._check_update,
             bg=BG,
             fill=PANEL,
@@ -1047,7 +971,7 @@ class MixerApp:
             fg=MUTED,
             height=24,
             padx=10,
-            font=("Segoe UI Semibold", 8),
+            font=ui_font(8, bold=True),
         )
         self.update_btn.pack(side="right", padx=(10, 0))
         self.coffee_button = PillButton(
@@ -1060,7 +984,7 @@ class MixerApp:
             fg="#ffffff",
             height=24,
             padx=10,
-            font=("Segoe UI Semibold", 8),
+            font=ui_font(8, bold=True),
         )
         self.coffee_button.pack(side="right", padx=(10, 0))
         self.status_right = tk.Label(
@@ -1068,7 +992,7 @@ class MixerApp:
             text="",
             bg=BG,
             fg=DIM,
-            font=("Segoe UI", 8),
+            font=ui_font(8),
             anchor="e",
         )
         self.status_right.pack(side="right", padx=(10, 0))
@@ -1081,28 +1005,28 @@ class MixerApp:
         box.pack(pady=42)
         self.empty_title = tk.Label(
             box,
-            text="Aucune application audio détectée",
+            text=tr("Aucune application audio détectée"),
             bg=BG,
             fg=TEXT,
-            font=("Segoe UI Semibold", 13),
+            font=ui_font(13, bold=True),
         )
         self.empty_title.pack()
         self.empty_text = tk.Label(
             box,
-            text=(
+            text=tr(
                 "Lancez de la musique ou une conversation, ou épinglez une "
                 "application ouverte pour la garder dans la table."
             ),
             bg=BG,
             fg=MUTED,
-            font=("Segoe UI", 9),
+            font=ui_font(9),
             wraplength=520,
             justify="center",
         )
         self.empty_text.pack(pady=(6, 16))
         self.empty_add = PillButton(
             box,
-            "+  Ajouter une application",
+            tr("+  Ajouter une application"),
             self.open_add_dialog,
             bg=BG,
             fill="#2f6df6",
@@ -1133,19 +1057,21 @@ class MixerApp:
         self.render_tab.set_active(render)
         self.capture_tab.set_active(not render)
         self.subtitle.configure(
-            text=(
+            text=tr(
                 "Toutes les applications qui font du son, sur toutes vos sorties audio"
-                if render
-                else "Micros et applications qui captent le son, avec leur volume"
+            )
+            if render
+            else tr(
+                "Micros et applications qui captent le son, avec leur volume"
             )
         )
-        self.device_label.configure(text="Sortie" if render else "Entrée")
+        self.device_label.configure(
+            text=tr("Sortie") if render else tr("Entrée")
+        )
         self.hint_label.configure(
-            text=(
-                "Épinglez une app pour la garder même sans son"
-                if render
-                else "Épinglez une app pour la garder même sans micro"
-            )
+            text=tr("Épinglez une app pour la garder même sans son")
+            if render
+            else tr("Épinglez une app pour la garder même sans micro")
         )
         if not self.add_button.winfo_manager():
             self.add_button.pack(side="right", before=self.mini_button)
@@ -1172,7 +1098,7 @@ class MixerApp:
             self.backend.refresh(self.device_filter, self.flow)
             self._error = self.backend.last_error
         except Exception as exc:
-            self._error = f"Erreur audio : {exc}"
+            self._error = tr("Erreur audio : {error}", error=exc)
         finally:
             self._refreshing = False
         self._sync_devices()
@@ -1182,9 +1108,9 @@ class MixerApp:
 
     def _sync_devices(self) -> None:
         all_label = (
-            "Toutes les sorties"
+            tr("Toutes les sorties")
             if self.flow == FLOW_RENDER
-            else "Toutes les entrées"
+            else tr("Toutes les entrées")
         )
         labels = [all_label] + [
             device.FriendlyName for device in self.backend.devices
@@ -1252,7 +1178,7 @@ class MixerApp:
             except Exception:
                 pass
         self.section_label.configure(
-            text=f"APPLICATIONS  ·  {len(channels)}"
+            text=f"{tr('APPLICATIONS')}  ·  {len(channels)}"
         )
         self._update_empty(bool(channels))
 
@@ -1298,22 +1224,22 @@ class MixerApp:
             return
         if self.flow == FLOW_CAPTURE:
             if self.backend.devices:
-                title = "Aucune application n'utilise le micro"
-                body = (
+                title = tr("Aucune application n'utilise le micro")
+                body = tr(
                     "Lance un appel, Discord ou un enregistrement : les "
                     "applications qui captent le son apparaîtront ici avec "
                     "leur propre volume. Tu peux aussi épingler une application "
                     "ouverte pour la garder dans la table."
                 )
             else:
-                title = "Aucune entrée audio détectée"
-                body = (
+                title = tr("Aucune entrée audio détectée")
+                body = tr(
                     "Branchez un micro ou une interface audio, puis relancez "
                     "OpenWinMixer."
                 )
         else:
-            title = "Aucune application audio détectée"
-            body = (
+            title = tr("Aucune application audio détectée")
+            body = tr(
                 "Lancez de la musique ou une conversation, ou épinglez une "
                 "application ouverte pour la garder dans la table."
             )
@@ -1367,17 +1293,20 @@ class MixerApp:
             sessions = self.backend.session_count
             active = self.backend.active_session_count
             self.status_left.configure(
-                text=(
-                    f"{apps} applications  ·  {sessions} sessions audio  ·  "
-                    f"{active} en lecture"
+                text=tr(
+                    "{apps} applications  ·  {sessions} sessions audio  ·  "
+                    "{active} en lecture",
+                    apps=apps,
+                    sessions=sessions,
+                    active=active,
                 ),
                 fg=MUTED,
             )
         if self.device_filter == ALL_DEVICES:
             text = (
-                "Toutes les sorties"
+                tr("Toutes les sorties")
                 if self.flow == FLOW_RENDER
-                else "Toutes les entrées"
+                else tr("Toutes les entrées")
             )
         else:
             name = next(
@@ -1388,8 +1317,18 @@ class MixerApp:
                 ),
                 "",
             )
-            prefix = "Sortie" if self.flow == FLOW_RENDER else "Entrée"
-            text = f"{prefix} : {name}" if name else f"{prefix} inconnue"
+            if self.flow == FLOW_RENDER:
+                text = (
+                    tr("Sortie : {name}", name=name)
+                    if name
+                    else tr("Sortie inconnue")
+                )
+            else:
+                text = (
+                    tr("Entrée : {name}", name=name)
+                    if name
+                    else tr("Entrée inconnue")
+                )
         self.status_right.configure(text=text)
 
     # ------------------------------------------------------------------ actions
@@ -1418,7 +1357,10 @@ class MixerApp:
             return
         name = self.backend.device_name(FLOW_RENDER, self.device_filter)
         self._error = ""
-        self._notice = f"Sortie par défaut Windows : {name or 'périphérique sélectionné'}"
+        self._notice = tr(
+            "Sortie par défaut Windows : {name}",
+            name=name or tr("périphérique sélectionné"),
+        )
         self._notice_until = time.monotonic() + 4.0
         self.refresh()
 
@@ -1454,7 +1396,7 @@ class MixerApp:
             self._on_update_checked(self._pending_update)
             return
         self._set_update_busy(True)
-        self._set_notice("Recherche de mise à jour…", 30.0)
+        self._set_notice(tr("Recherche de mise à jour…"), 30.0)
         self._start_update_worker(self._update_check_worker)
 
     def _start_update_worker(self, worker) -> None:
@@ -1468,7 +1410,10 @@ class MixerApp:
             self._update_queue.put(("checked", info))
         except Exception as exc:
             self._update_queue.put(
-                ("error", f"Vérification impossible : {exc}")
+                (
+                    "error",
+                    tr("Vérification impossible : {error}", error=exc),
+                )
             )
 
     def _poll_update(self) -> None:
@@ -1499,7 +1444,7 @@ class MixerApp:
             self._set_update_busy(False)
             self._set_notice("")
             messagebox.showerror(
-                "Mise à jour", str(payload), parent=self.root
+                tr("Mise à jour"), str(payload), parent=self.root
             )
         elif kind == "checked":
             self._on_update_checked(payload)
@@ -1511,8 +1456,10 @@ class MixerApp:
         if not updater.is_newer(latest, __version__):
             return
         self._pending_update = info
-        self.update_btn.set_text(f"Mise à jour {latest}")
-        self._set_notice(f"Mise à jour disponible : {latest}", 12.0)
+        self.update_btn.set_text(tr("Mise à jour {version}", version=latest))
+        self._set_notice(
+            tr("Mise à jour disponible : {version}", version=latest), 12.0
+        )
 
     def _on_update_checked(self, info: dict) -> None:
         self._set_update_busy(False)
@@ -1521,24 +1468,31 @@ class MixerApp:
         current = __version__
         if not updater.is_newer(latest, current):
             self._pending_update = None
-            self.update_btn.set_text("Mise à jour")
+            self.update_btn.set_text(tr("Mise à jour"))
             messagebox.showinfo(
-                "Mise à jour",
-                f"OpenWinMixer est à jour (version {current}).",
+                tr("Mise à jour"),
+                tr(
+                    "OpenWinMixer est à jour (version {version}).",
+                    version=current,
+                ),
                 parent=self.root,
             )
             return
         self._pending_update = info
-        self.update_btn.set_text(f"Mise à jour {latest}")
+        self.update_btn.set_text(tr("Mise à jour {version}", version=latest))
         mode = updater.install_mode()
         page = str(info.get("html_url") or updater.RELEASES_PAGE)
         if mode == "source":
             if messagebox.askyesno(
-                "Mise à jour",
-                f"Une nouvelle version est disponible : {latest}.\n"
-                f"Version actuelle : {current}.\n\n"
-                "La mise à jour automatique fonctionne avec l'installateur "
-                "ou l'exe portable.\nOuvrir la page GitHub Releases ?",
+                tr("Mise à jour"),
+                tr(
+                    "Une nouvelle version est disponible : {latest}.\n"
+                    "Version actuelle : {current}.\n\n"
+                    "La mise à jour automatique fonctionne avec l'installateur "
+                    "ou l'exe portable.\nOuvrir la page GitHub Releases ?",
+                    latest=latest,
+                    current=current,
+                ),
                 parent=self.root,
             ):
                 try:
@@ -1557,31 +1511,39 @@ class MixerApp:
         if not asset or not asset.get("url"):
             wanted = f"{asset_kind}-{latest.lstrip('vV')}.exe"
             messagebox.showerror(
-                "Mise à jour",
-                f"Le fichier {wanted} est absent de cette version.",
+                tr("Mise à jour"),
+                tr(
+                    "Le fichier {wanted} est absent de cette version.",
+                    wanted=wanted,
+                ),
                 parent=self.root,
             )
             return
         if mode == "setup":
-            action = (
+            action = tr(
                 "Télécharger et installer la mise à jour maintenant ?\n\n"
                 "OpenWinMixer va se fermer, s'installer puis redémarrer."
             )
         else:
-            action = (
+            action = tr(
                 "Télécharger et remplacer ce fichier OpenWinMixer.exe ?\n\n"
                 "L'application va se fermer, remplacer son exécutable "
                 "puis redémarrer."
             )
         if not messagebox.askyesno(
-            "Mise à jour",
-            f"Une nouvelle version est disponible : {latest}.\n"
-            f"Version actuelle : {current}.\n\n{action}",
+            tr("Mise à jour"),
+            tr(
+                "Une nouvelle version est disponible : {latest}.\n"
+                "Version actuelle : {current}.\n\n{action}",
+                latest=latest,
+                current=current,
+                action=action,
+            ),
             parent=self.root,
         ):
             return
         self._set_update_busy(True)
-        self._set_notice("Téléchargement de la mise à jour…", 300.0)
+        self._set_notice(tr("Téléchargement de la mise à jour…"), 300.0)
 
         def worker() -> None:
             try:
@@ -1591,7 +1553,10 @@ class MixerApp:
                 )
             except Exception as exc:
                 self._update_queue.put(
-                    ("error", f"Téléchargement impossible : {exc}")
+                    (
+                        "error",
+                        tr("Téléchargement impossible : {error}", error=exc),
+                    )
                 )
 
         self._start_update_worker(worker)
@@ -1608,10 +1573,12 @@ class MixerApp:
             self._set_update_busy(False)
             self._set_notice("")
             messagebox.showerror(
-                "Mise à jour", f"Mise à jour impossible : {exc}", parent=self.root
+                tr("Mise à jour"),
+                tr("Mise à jour impossible : {error}", error=exc),
+                parent=self.root,
             )
             return
-        self._set_notice("Installation de la mise à jour…", 30.0)
+        self._set_notice(tr("Installation de la mise à jour…"), 30.0)
         try:
             self.root.update_idletasks()
         except tk.TclError:
@@ -1678,14 +1645,17 @@ class MixerApp:
             activebackground=ACCENT,
             activeforeground="#ffffff",
             bd=0,
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         )
         default_name = self.backend.device_name(
             flow, self.backend.default_device_id(flow)
         )
-        default_label = "Par défaut"
         if default_name:
-            default_label += f" ({short_device(default_name, 28)})"
+            default_label = tr(
+                "Par défaut ({name})", name=short_device(default_name, 28)
+            )
+        else:
+            default_label = tr("Par défaut")
         menu.add_command(
             label=("✓  " if current is None else "     ") + default_label,
             command=lambda: self._set_route(key, None, ""),
@@ -1749,20 +1719,6 @@ class MixerApp:
 
     def open_add_dialog(self) -> None:
         AddAppDialog(self)
-
-    def open_settings(self) -> None:
-        existing = self.settings_dialog
-        if existing is not None:
-            try:
-                if existing.winfo_exists():
-                    existing.deiconify()
-                    existing.lift()
-                    existing.focus_force()
-                    return
-            except tk.TclError:
-                pass
-            self.settings_dialog = None
-        self.settings_dialog = SettingsDialog(self)
 
     def open_donate(self) -> None:
         try:
@@ -1872,7 +1828,7 @@ class MixerApp:
 
     def _on_tk_error(self, exc_type, exc_value, tb) -> None:
         log_exception(exc_type, exc_value, tb)
-        self._error = "Erreur interne (journal : %LOCALAPPDATA%\\OpenWinMixer)"
+        self._error = tr("Erreur interne (journal : %LOCALAPPDATA%\\OpenWinMixer)")
         self._update_status()
 
     def hide_to_tray(self) -> None:
@@ -1903,6 +1859,104 @@ class MixerApp:
         self._apply_always_on_top()
         self.top_btn.set_active(self.always_on_top)
         self._save_config()
+
+    def toggle_startup(self) -> None:
+        wanted = not startup.is_enabled()
+        problem = startup.set_enabled(wanted)
+        active = startup.is_enabled()
+        self.startup_btn.set_active(active)
+        if problem or active != wanted:
+            messagebox.showerror(
+                tr("Démarrage de Windows"),
+                problem or tr("Le réglage n'a pas pu être appliqué."),
+                parent=self.root,
+            )
+            return
+        self._set_notice(
+            tr("Démarrage automatique avec Windows activé")
+            if active
+            else tr("Démarrage automatique avec Windows désactivé"),
+            4.0,
+        )
+
+    def _open_language_menu(self) -> None:
+        menu = tk.Menu(
+            self.root,
+            tearoff=0,
+            bg="#1c1f27",
+            fg=TEXT,
+            activebackground=ACCENT,
+            activeforeground="#ffffff",
+            bd=0,
+            font=ui_font(9),
+        )
+        current = self.config.language
+        for code, label in LANGUAGES:
+            mark = "✓  " if code == current else "     "
+            menu.add_command(
+                label=mark + label,
+                command=lambda value=code: self.set_language(value),
+            )
+        x = self.lang_btn.winfo_rootx()
+        y = self.lang_btn.winfo_rooty() + self.lang_btn.winfo_height() + 2
+        try:
+            menu.tk_popup(x, y)
+        finally:
+            menu.grab_release()
+
+    def set_language(self, code: str) -> None:
+        if code == self.config.language:
+            return
+        self.config.language = code
+        self.config.save()
+        set_language(code)
+        self._rebuild_ui()
+
+    def _rebuild_ui(self) -> None:
+        """Reconstruit toute l'interface dans la langue active."""
+        try:
+            geometry = self.root.geometry()
+        except tk.TclError:
+            geometry = ""
+        for child in self.root.winfo_children():
+            if isinstance(child, tk.Toplevel) and isinstance(child, MiniMixer):
+                continue
+            try:
+                child.destroy()
+            except tk.TclError:
+                pass
+        old_icons = self._window_icons
+        self._window_icons = []
+        self.rows.clear()
+        self._device_labels = []
+        self._signature = None
+        self._apps_signature = None
+        self._logo_photo = None
+        self._build_window()
+        if geometry:
+            self.root.geometry(geometry)
+        free_app_icons(old_icons)
+        self._build_ui()
+        self._apply_always_on_top()
+        self._apply_mode()
+        self._set_update_busy(self._update_busy)
+        if self._pending_update is not None:
+            latest = str(self._pending_update.get("version") or "")
+            if latest:
+                self.update_btn.set_text(
+                    tr("Mise à jour {version}", version=latest)
+                )
+        self.refresh()
+        if self.mini is not None:
+            try:
+                self.mini.title(tr("Mini mixer — OpenWinMixer"))
+            except tk.TclError:
+                self.mini = None
+        if self.tray is not None:
+            try:
+                self.tray.set_tooltip(tr("OpenWinMixer — table de mixage"))
+            except Exception:
+                pass
 
     def _drop_temp_topmost(self) -> None:
         if self.always_on_top:
@@ -1991,7 +2045,7 @@ class MixerApp:
 
 def run() -> None:
     if not acquire_single_instance():
-        restore_existing_instance(WINDOW_TITLE)
+        restore_existing_instance(window_title())
         return
     # L'exe gelé garde l'identité Windows de son chemin : il partage ainsi
     # l'icône de son raccourci épinglé. L'identité explicite ne sert qu'au
