@@ -282,7 +282,9 @@ class Slider(tk.Canvas):
 class PeakMeter(tk.Canvas):
     """VU-mètre horizontal (échelle décibels, vert → ambre → rouge)."""
 
-    def __init__(self, master, bg: str = ROW, height: int = 5) -> None:
+    def __init__(
+        self, master, bg: str = ROW, height: int = 5, scale: float = 1.0
+    ) -> None:
         super().__init__(
             master,
             height=height,
@@ -291,7 +293,16 @@ class PeakMeter(tk.Canvas):
             bd=0,
         )
         self._level = 0.0
+        self._scale = float(scale)
         self.bind("<Configure>", lambda _event: self._draw())
+
+    def set_scale(self, scale: float) -> None:
+        """Redimensionne le dessin (piste, épaisseur) proportionnellement."""
+        scale = max(0.2, float(scale))
+        if abs(scale - self._scale) < 0.001:
+            return
+        self._scale = scale
+        self._draw()
 
     def set_level(self, raw: float) -> None:
         if raw <= 0.0004:
@@ -309,12 +320,15 @@ class PeakMeter(tk.Canvas):
         if width < 8:
             return
         center = height / 2
+        scale = self._scale
+        pad = max(1, round(2 * scale))
+        thickness = max(2, round(3 * scale))
         self.create_line(
-            2,
+            pad,
             center,
-            width - 2,
+            width - pad,
             center,
-            width=3,
+            width=thickness,
             capstyle="round",
             fill="#262a33",
         )
@@ -324,13 +338,13 @@ class PeakMeter(tk.Canvas):
                 if self._level < 0.72
                 else (AMBER if self._level < 0.9 else RED)
             )
-            end = 2 + (width - 4) * self._level
+            end = pad + (width - 2 * pad) * self._level
             self.create_line(
-                2,
+                pad,
                 center,
-                max(end, 3),
+                max(end, pad + 1),
                 center,
-                width=3,
+                width=thickness,
                 capstyle="round",
                 fill=color,
             )

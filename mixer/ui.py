@@ -1790,6 +1790,12 @@ class MixerApp:
                     row.set_peak(self.backend.peak(key))
                 except Exception:
                     pass
+        if self.mini is not None:
+            for key, cell in list(self.mini.cells.items()):
+                try:
+                    cell.set_peak(self.backend.peak(key))
+                except Exception:
+                    pass
         self._meter_job = self.root.after(90, self._meter_tick)
 
     def _auto_refresh(self) -> None:

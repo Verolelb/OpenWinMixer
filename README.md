@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.2.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.3.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.2.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.2.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.3.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.3.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-2f6df6?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -58,7 +58,8 @@ moment où on regarde. OpenWinMixer affiche tout dans une seule fenêtre :
 - **Mode Entrées** : le même principe pour les micros — volume général, mute
   et volume par application qui utilise le micro (Discord, jeu, etc.).
 - **Un mini mixer flottant** : une petite fenêtre toujours à portée de main,
-  avec juste les icônes, les curseurs et les boutons muet. Redimensionnez-la
+  avec juste les icônes, les curseurs, les boutons muet et un vu-mètre sous
+  chaque curseur. Redimensionnez-la
   librement (ou tirez la poignée en bas à droite) : icônes, curseurs et
   boutons grandissent ou rétrécissent tous proportionnellement.
 - **Boutons en clair** : **Démarrer avec Windows** (lance l'application à
@@ -106,12 +107,12 @@ autres, avec les outils audio officiels de Windows.
 Deux choix, pour le même résultat :
 
 - **L'installateur (recommandé)** :
-  [télécharger `OpenWinMixer-Setup-1.6.2.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.2.exe),
+  [télécharger `OpenWinMixer-Setup-1.6.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.3.exe),
   puis double-cliquer dessus. Il installe OpenWinMixer pour votre compte
   (aucun droit administrateur demandé), ajoute un raccourci dans le menu
   Démarrer et un désinstalleur dans **Paramètres > Applications**.
 - **La version portable** :
-  [télécharger `OpenWinMixer-Portable-1.6.2.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.2.exe)
+  [télécharger `OpenWinMixer-Portable-1.6.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.3.exe)
   (ou passer par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
   puis double-cliquer dessus. Rien à installer.
 
@@ -186,7 +187,8 @@ session audio, le volume choisi sera appliqué automatiquement. L'icône
 Cliquez sur **Mini mixer** en haut à droite (ou faites un clic droit sur
 l'icône d'OpenWinMixer dans la zone de notification, puis **Mini mixer
 flottant**). Une petite fenêtre flottante affiche uniquement les icônes, les
-curseurs et les boutons muet. Elle reste au premier plan si vous le souhaitez
+curseurs, les boutons muet et un vu-mètre sous chaque curseur (vert → ambre →
+rouge). Elle reste au premier plan si vous le souhaitez
 (icône épingle) et garde sa taille et sa position.
 
 **Elle se redimensionne vraiment comme vous voulez** : tirez ses bords ou ses
@@ -229,7 +231,7 @@ Le bouton **↻** relit les sessions immédiatement.
 | **Actualiser** | Relit immédiatement les sessions. L'application réagit déjà d'elle-même dès qu'un logiciel ouvre une fenêtre ou une session audio (rafraîchissement de secours toutes les 1,2 s). |
 | **+ Ajouter une application** | Liste les applications ouvertes pour les épingler, en Sorties comme en Entrées. |
 | **Curseur d'une application** | Règle son volume en direct (0 à 100 %). Toujours actif, même sans son. |
-| **Vu-mètre** | Niveau réel du flux : vert → ambre → rouge. |
+| **Vu-mètre** | Niveau réel du flux : vert → ambre → rouge. Le mini mixer en affiche un sous chaque curseur. |
 | **Icône haut-parleur** | Coupe / rétablit le son de l'application. |
 | **Icône marque-page** | Épingle l'application : elle reste affichée sans session audio et retrouve son volume dès qu'elle en ouvre une. Cliquer à nouveau pour la retirer. |
 | **× sur une ligne** | Retire la ligne de la table **sans effacer ses réglages**. Elle reste disponible dans **+ Ajouter une application** pour la remettre. |
@@ -460,7 +462,8 @@ shows everything in one window:
 - **Inputs mode**: the same idea for microphones — master gain, mute and
   per-app volume for apps using the mic (Discord, games, etc.).
 - **A floating mini mixer**: a small always-within-reach window with just app
-  icons, sliders and mute buttons. Resize it freely (or drag the grip in the
+  icons, sliders, mute buttons and a VU meter under each slider. Resize it
+  freely (or drag the grip in the
   bottom-right corner): icons, sliders and buttons all grow or shrink
   proportionally.
 - **Plain-text buttons**: **Start with Windows** (launches the app when you sign
@@ -508,12 +511,12 @@ apps' sound through the official Windows audio interfaces.
 Two choices, same result:
 
 - **Installer (recommended)**:
-  [download `OpenWinMixer-Setup-1.6.2.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.2.exe)
+  [download `OpenWinMixer-Setup-1.6.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.3.exe)
   and double-click it. It installs OpenWinMixer for your account (no admin
   rights needed), adds a Start Menu shortcut and an uninstaller in
   **Settings > Apps**.
 - **Portable build**:
-  [download `OpenWinMixer-Portable-1.6.2.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.2.exe)
+  [download `OpenWinMixer-Portable-1.6.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.3.exe)
   (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page),
   then double-click it. Nothing to install.
 
@@ -582,7 +585,8 @@ even when the app closes.
 
 Click **Mini mixer** at the top right (or right-click the OpenWinMixer icon in
 the notification area, then **Mini mixer flottant**). A small floating window
-shows only icons, sliders and mute buttons. It stays on top if you want (pin
+shows only icons, sliders, mute buttons and a VU meter under each slider
+(green → amber → red). It stays on top if you want (pin
 icon) and keeps its size and position.
 
 **Resize it exactly as you like**: drag its edges or corners. Everything inside
@@ -622,7 +626,7 @@ immediately.
 | **Refresh** | Re-reads sessions immediately. The app already reacts on its own as soon as a program opens a window or an audio session (fallback refresh every 1.2 s). |
 | **+ Add an application** | Lists running apps so you can pin them, in both Outputs and Inputs modes. |
 | **App slider** | Adjusts its volume live (0 to 100%). Always active, even without sound. |
-| **VU meter** | Real stream level: green → amber → red. |
+| **VU meter** | Real stream level: green → amber → red. The mini mixer shows one under each slider. |
 | **Speaker icon** | Mutes / unmutes the app. |
 | **Bookmark icon** | Pins the app: it stays visible without an audio session and gets its volume back as soon as it opens one. Click again to unpin. |
 | **× on a row** | Removes the row from the mixer **without erasing its settings**. It stays available in **+ Add an application** to put it back. |

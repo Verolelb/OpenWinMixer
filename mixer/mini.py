@@ -1,4 +1,4 @@
-"""Mini mixer flottant : uniquement icônes, volumes et mute.
+"""Mini mixer flottant : uniquement icônes, volumes, mute et niveau audio.
 
 La fenêtre se redimensionne librement : tout le contenu (icônes, boutons,
 curseurs, espacements) est remis à l'échelle proportionnellement à la taille
@@ -23,6 +23,7 @@ from .widgets import (
     TEXT,
     AppIcon,
     IconButton,
+    PeakMeter,
     Slider,
     apply_dark_titlebar,
 )
@@ -34,12 +35,13 @@ ASSETS_DIR = os.path.join(
 # Dimensions de référence, à l'échelle 1.0 (la taille est ensuite multipliée
 # par le facteur d'échelle calculé depuis la taille de la fenêtre).
 CELL_WIDTH = 150
-CELL_HEIGHT = 74
+CELL_HEIGHT = 80
 GAP = 8
 TOPBAR = 36
 ICON_SIZE = 26
 MUTE_SIZE = 24
 SLIDER_HEIGHT = 22
+METER_HEIGHT = 6
 BUTTON_SIZE = 28
 MIN_SCALE = 0.45
 MAX_SCALE = 2.0
@@ -154,7 +156,7 @@ class ResizeGrip(tk.Canvas):
 
 
 class MiniChannel(tk.Frame):
-    """Une application dans le mini mixer : icône, mute et curseur."""
+    """Une application dans le mini mixer : icône, mute, curseur et vu-mètre."""
 
     def __init__(self, master, app, key: str, png) -> None:
         super().__init__(
@@ -195,7 +197,9 @@ class MiniChannel(tk.Frame):
             on_change=self._change,
             on_release=self._release,
         )
-        self.slider.pack(fill="x", padx=6, pady=(2, 6))
+        self.slider.pack(fill="x", padx=6, pady=(2, 2))
+        self.meter = PeakMeter(self, bg=ROW, height=METER_HEIGHT)
+        self.meter.pack(fill="x", padx=6, pady=(0, 6))
 
     # ------------------------------------------------------------------ scale
     def apply_scale(self, scale: float, photo) -> None:
@@ -217,7 +221,13 @@ class MiniChannel(tk.Frame):
         self.slider.set_scale(scale)
         self.slider.pack_configure(
             padx=max(2, round(6 * scale)),
-            pady=(gap, max(3, round(6 * scale))),
+            pady=(gap, gap),
+        )
+        self.meter.configure(height=max(3, round(METER_HEIGHT * scale)))
+        self.meter.set_scale(scale)
+        self.meter.pack_configure(
+            padx=max(2, round(6 * scale)),
+            pady=(0, max(2, round(6 * scale))),
         )
         self._refresh_icon()
 
@@ -247,6 +257,9 @@ class MiniChannel(tk.Frame):
         # Application ouverte mais silencieuse : le volume est mémorisé et
         # appliqué dès que la session audio démarre.
         self.slider.set_enabled(True)
+
+    def set_peak(self, level: float) -> None:
+        self.meter.set_level(level)
 
     def _change(self, value: float) -> None:
         self._volume = value
