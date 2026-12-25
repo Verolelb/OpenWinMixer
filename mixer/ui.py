@@ -1742,6 +1742,18 @@ class MixerApp:
             return self.device_filter
         return self.backend.default_device_id(self.flow)
 
+    def _sync_mini_master(self, state) -> None:
+        """Reporte le volume Général dans le mini mixer s'il est ouvert."""
+        if self.mini is None:
+            return
+        try:
+            if state is None:
+                self.mini.master_bar.update_state(0.0, False, False)
+            else:
+                self.mini.master_bar.update_state(state[0], state[1], True)
+        except Exception:
+            pass
+
     def _update_master(self) -> None:
         target = self._master_target()
         if target is None:
@@ -1749,12 +1761,14 @@ class MixerApp:
             self.master_mute.set_enabled(False)
             self.master_pct.configure(text="—")
             self.master_mute.set_active(False)
+            self._sync_mini_master(None)
             return
         state = self.backend.master(target)
         if state is None:
             self.master_slider.set_enabled(False)
             self.master_mute.set_enabled(False)
             self.master_pct.configure(text="—")
+            self._sync_mini_master(None)
             return
         volume, muted = state
         self.master_slider.set_enabled(True)
@@ -1763,12 +1777,14 @@ class MixerApp:
             self.master_slider.set_value(volume)
         self.master_pct.configure(text=f"{int(round(volume * 100))} %")
         self.master_mute.set_active(muted)
+        self._sync_mini_master(state)
 
     def _master_volume(self, value: float) -> None:
         target = self._master_target()
         if target is None:
             return
         self.backend.set_master(target, volume=value)
+        self.master_slider.set_value(value)
         self.master_pct.configure(text=f"{int(round(value * 100))} %")
 
     def _toggle_master_mute(self) -> None:
@@ -1781,6 +1797,7 @@ class MixerApp:
         muted = state[1]
         self.backend.set_master(target, muted=not muted)
         self.master_mute.set_active(not muted)
+        self._sync_mini_master((state[0], not muted))
 
     # ------------------------------------------------------------------ loops
     def _meter_tick(self) -> None:
@@ -1965,7 +1982,7 @@ class MixerApp:
         self.refresh()
         if self.mini is not None:
             try:
-                self.mini.title(tr("Mini mixer — OpenWinMixer"))
+                self.mini.retranslate()
             except tk.TclError:
                 self.mini = None
         if self.tray is not None:

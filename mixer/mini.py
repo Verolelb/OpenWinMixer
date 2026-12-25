@@ -15,7 +15,7 @@ import os
 import tkinter as tk
 from tkinter import ttk
 
-from .i18n import tr
+from .i18n import tr, ui_font
 from .widgets import (
     BG,
     MUTED,
@@ -37,7 +37,8 @@ ASSETS_DIR = os.path.join(
 CELL_WIDTH = 150
 CELL_HEIGHT = 80
 GAP = 8
-TOPBAR = 36
+TOPBAR = 72
+MASTER_HEIGHT = 30
 ICON_SIZE = 26
 MUTE_SIZE = 24
 SLIDER_HEIGHT = 22
@@ -153,6 +154,93 @@ class ResizeGrip(tk.Canvas):
                 save()
             except Exception:
                 pass
+
+
+class MiniMaster(tk.Frame):
+    """Volume principal (Général) tout en haut du mini mixer."""
+
+    def __init__(self, master, app) -> None:
+        super().__init__(
+            master,
+            bg=ROW,
+            width=CELL_WIDTH,
+            height=MASTER_HEIGHT,
+            highlightthickness=1,
+            highlightbackground="#252932",
+            highlightcolor="#252932",
+        )
+        self.pack_propagate(False)
+        self._app = app
+        self.scale = 0.0
+        self._volume = 1.0
+        self._muted = False
+
+        self.label = tk.Label(
+            self,
+            text=tr("Général"),
+            bg=ROW,
+            fg=MUTED,
+            font=ui_font(9, bold=True),
+        )
+        self.label.pack(side="left", padx=(8, 4))
+        self.mute_btn = IconButton(
+            self, "mute", self._toggle_mute, bg=ROW, size=MUTE_SIZE
+        )
+        self.mute_btn.pack(side="right", padx=(4, 6))
+        self.slider = Slider(
+            self,
+            value=1.0,
+            width=120,
+            height=SLIDER_HEIGHT,
+            bg=ROW,
+            on_change=self._change,
+            on_release=self._release,
+        )
+        self.slider.pack(side="left", fill="x", expand=True, padx=2)
+
+    def retranslate(self) -> None:
+        self.label.configure(text=tr("Général"))
+
+    # ------------------------------------------------------------------ scale
+    def apply_scale(self, scale: float) -> None:
+        self.scale = scale
+        self.configure(
+            width=max(40, round(CELL_WIDTH * scale)),
+            height=max(16, round(MASTER_HEIGHT * scale)),
+        )
+        self.label.configure(font=ui_font(max(7, round(9 * scale)), bold=True))
+        self.label.pack_configure(
+            padx=(max(2, round(8 * scale)), max(1, round(4 * scale)))
+        )
+        self.mute_btn.set_size(max(12, round(MUTE_SIZE * scale)))
+        self.mute_btn.pack_configure(
+            padx=(max(1, round(4 * scale)), max(2, round(6 * scale)))
+        )
+        self.slider.configure(height=max(10, round(SLIDER_HEIGHT * scale)))
+        self.slider.set_scale(scale)
+        self.slider.pack_configure(padx=max(1, round(2 * scale)))
+
+    # ------------------------------------------------------------------ data
+    def update_state(self, volume: float, muted: bool, enabled: bool) -> None:
+        self.slider.set_enabled(enabled)
+        self.mute_btn.set_enabled(enabled)
+        if not self.slider.dragging:
+            self._volume = volume
+            self.slider.set_value(volume)
+        self._muted = muted
+        self.mute_btn.set_active(muted)
+
+    def _change(self, value: float) -> None:
+        self._volume = value
+        self._app._master_volume(value)
+
+    def _release(self, _value: float) -> None:
+        self._app._save_config()
+
+    def _toggle_mute(self) -> None:
+        self._muted = not self._muted
+        self.mute_btn.set_active(self._muted)
+        self._app._toggle_master_mute()
 
 
 class MiniChannel(tk.Frame):
@@ -338,6 +426,12 @@ class MiniMixer(tk.Toplevel):
             0, 0, window=self.refresh_btn, anchor="ne"
         )
 
+        # Curseur Général (volume principal) tout en haut du mini mixer.
+        self.master_bar = MiniMaster(self.canvas, app)
+        self._master_item = self.canvas.create_window(
+            0, 0, window=self.master_bar, anchor="nw"
+        )
+
         # Poignée de redimensionnement, toujours visible dans le coin.
         self.grip = ResizeGrip(self, self)
         self.grip.place(relx=1.0, rely=1.0, x=-1, y=-1, anchor="se")
@@ -348,6 +442,7 @@ class MiniMixer(tk.Toplevel):
         self._bind_wheel(self.canvas)
         self._bind_wheel(self.top_btn)
         self._bind_wheel(self.refresh_btn)
+        self._bind_wheel(self.master_bar)
 
         geometry = app.config.mini_geometry
         if not geometry:
@@ -359,6 +454,11 @@ class MiniMixer(tk.Toplevel):
             geometry = f"{width}x{height}+{x}+{y}"
         self.geometry(geometry)
         apply_dark_titlebar(self)
+
+    def retranslate(self) -> None:
+        """Met à jour les textes du mini mixer après un changement de langue."""
+        self.title(tr("Mini mixer — OpenWinMixer"))
+        self.master_bar.retranslate()
 
     # ------------------------------------------------------------------ topmost
     def _toggle_topmost(self) -> None:
@@ -493,6 +593,25 @@ class MiniMixer(tk.Toplevel):
             round(right - (4 + BUTTON_SIZE + 2) * scale),
             round(top + margin),
         )
+        # Barre Général pleine largeur, juste sous l'épingle et le ↻.
+        if self._order:
+            master_x = offset_x
+            master_y = offset_y + 36 * scale
+            master_w = content_w
+        else:
+            master_x = 4.0
+            master_y = 4.0
+            master_w = max(0.0, vis_w - 8.0)
+        self.canvas.coords(
+            self._master_item, round(master_x), round(master_y)
+        )
+        self.canvas.itemconfigure(
+            self._master_item,
+            width=max(40, round(master_w)),
+            height=max(16, round(MASTER_HEIGHT * scale)),
+        )
+        if abs(self.master_bar.scale - scale) > 0.002:
+            self.master_bar.apply_scale(scale)
         index = 0
         for key in self._order:
             cell = self.cells.get(key)

@@ -1,3 +1,3 @@
-"""OpenWinMixer — table de mixage par application pour Windows."""
+"""OpenWinMixer — table de mixage de volume par application pour Windows."""
 
-__version__ = "1.6.3"
+__version__ = "1.6.4"

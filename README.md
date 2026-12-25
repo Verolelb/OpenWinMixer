@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.3.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.4.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.3.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.3.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.4.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.4.exe">
   </a>
   <a href="https://paypal.me/NicolasDEROUSSEAUX">
     <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-2f6df6?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
@@ -59,7 +59,8 @@ moment où on regarde. OpenWinMixer affiche tout dans une seule fenêtre :
   et volume par application qui utilise le micro (Discord, jeu, etc.).
 - **Un mini mixer flottant** : une petite fenêtre toujours à portée de main,
   avec juste les icônes, les curseurs, les boutons muet et un vu-mètre sous
-  chaque curseur. Redimensionnez-la
+  chaque curseur. Tout en haut, le curseur **Général** règle le volume
+  principal du périphérique choisi. Redimensionnez-la
   librement (ou tirez la poignée en bas à droite) : icônes, curseurs et
   boutons grandissent ou rétrécissent tous proportionnellement.
 - **Boutons en clair** : **Démarrer avec Windows** (lance l'application à
@@ -107,12 +108,12 @@ autres, avec les outils audio officiels de Windows.
 Deux choix, pour le même résultat :
 
 - **L'installateur (recommandé)** :
-  [télécharger `OpenWinMixer-Setup-1.6.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.3.exe),
+  [télécharger `OpenWinMixer-Setup-1.6.4.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.4.exe),
   puis double-cliquer dessus. Il installe OpenWinMixer pour votre compte
   (aucun droit administrateur demandé), ajoute un raccourci dans le menu
   Démarrer et un désinstalleur dans **Paramètres > Applications**.
 - **La version portable** :
-  [télécharger `OpenWinMixer-Portable-1.6.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.3.exe)
+  [télécharger `OpenWinMixer-Portable-1.6.4.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.4.exe)
   (ou passer par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
   puis double-cliquer dessus. Rien à installer.
 
@@ -188,7 +189,9 @@ Cliquez sur **Mini mixer** en haut à droite (ou faites un clic droit sur
 l'icône d'OpenWinMixer dans la zone de notification, puis **Mini mixer
 flottant**). Une petite fenêtre flottante affiche uniquement les icônes, les
 curseurs, les boutons muet et un vu-mètre sous chaque curseur (vert → ambre →
-rouge). Elle reste au premier plan si vous le souhaitez
+rouge). Tout en haut, le curseur **Général** (et son bouton muet) règle le
+volume principal du périphérique choisi, comme dans la fenêtre principale.
+Elle reste au premier plan si vous le souhaitez
 (icône épingle) et garde sa taille et sa position.
 
 **Elle se redimensionne vraiment comme vous voulez** : tirez ses bords ou ses
@@ -239,7 +242,7 @@ Le bouton **↻** relit les sessions immédiatement.
 | **Démarrer avec Windows** | Lance OpenWinMixer automatiquement à l'ouverture de votre session Windows (bouton bleu = activé). Cliquer à nouveau pour désactiver. |
 | **Premier plan** | Garde la fenêtre principale au-dessus des autres fenêtres (bouton bleu = activé). Le mini mixer a sa propre épingle, active par défaut. |
 | **Langue** | Choisit la langue de l'interface : français, anglais, espagnol, italien, polonais, russe, chinois, allemand, portugais ou japonais. Le changement est immédiat et enregistré. |
-| **Mini mixer** | Ouvre ou ferme la petite fenêtre flottante. Redimensionnez-la librement : tout son contenu (icônes, curseurs, boutons) s'adapte proportionnellement. |
+| **Mini mixer** | Ouvre ou ferme la petite fenêtre flottante. Redimensionnez-la librement : tout son contenu (icônes, curseurs, boutons) s'adapte proportionnellement. Le curseur **Général** du mini mixer règle le volume principal du périphérique choisi. |
 | **Mise à jour** | Vérifie sur GitHub s'il existe une version plus récente. Au démarrage, une vérification silencieuse et rapide a lieu : si l'application est à jour, rien ne s'affiche ; sinon le bouton indique la nouvelle version et un message apparaît dans la barre d'état. Avec l'installateur, elle télécharge et lance le nouveau setup ; avec l'exe portable, elle remplace `OpenWinMixer.exe` puis relance l'application. Rien n'est installé sans confirmation. |
 
 Dès qu'une application ouvre une fenêtre, sa ligne apparaît tout de suite en
@@ -462,8 +465,9 @@ shows everything in one window:
 - **Inputs mode**: the same idea for microphones — master gain, mute and
   per-app volume for apps using the mic (Discord, games, etc.).
 - **A floating mini mixer**: a small always-within-reach window with just app
-  icons, sliders, mute buttons and a VU meter under each slider. Resize it
-  freely (or drag the grip in the
+  icons, sliders, mute buttons and a VU meter under each slider. At the very
+  top, the **Master** slider sets the main volume of the selected device.
+  Resize it freely (or drag the grip in the
   bottom-right corner): icons, sliders and buttons all grow or shrink
   proportionally.
 - **Plain-text buttons**: **Start with Windows** (launches the app when you sign
@@ -511,12 +515,12 @@ apps' sound through the official Windows audio interfaces.
 Two choices, same result:
 
 - **Installer (recommended)**:
-  [download `OpenWinMixer-Setup-1.6.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.3.exe)
+  [download `OpenWinMixer-Setup-1.6.4.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.4.exe)
   and double-click it. It installs OpenWinMixer for your account (no admin
   rights needed), adds a Start Menu shortcut and an uninstaller in
   **Settings > Apps**.
 - **Portable build**:
-  [download `OpenWinMixer-Portable-1.6.3.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.3.exe)
+  [download `OpenWinMixer-Portable-1.6.4.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.4.exe)
   (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page),
   then double-click it. Nothing to install.
 
@@ -586,7 +590,9 @@ even when the app closes.
 Click **Mini mixer** at the top right (or right-click the OpenWinMixer icon in
 the notification area, then **Mini mixer flottant**). A small floating window
 shows only icons, sliders, mute buttons and a VU meter under each slider
-(green → amber → red). It stays on top if you want (pin
+(green → amber → red). At the very top, the **Master** slider (and its mute
+button) sets the main volume of the selected device, as in the main window.
+It stays on top if you want (pin
 icon) and keeps its size and position.
 
 **Resize it exactly as you like**: drag its edges or corners. Everything inside
@@ -634,7 +640,7 @@ immediately.
 | **Start with Windows** | Launches OpenWinMixer automatically when you sign in to Windows (blue button = on). Click again to turn it off. |
 | **Always on top** | Keeps the main window above other windows (blue button = on). The mini mixer has its own pin, enabled by default. |
 | **Language** | Chooses the interface language: French, English, Spanish, Italian, Polish, Russian, Chinese, German, Portuguese or Japanese. The change is immediate and saved. |
-| **Mini mixer** | Opens or closes the small floating window. Resize it freely: all its content (icons, sliders, buttons) scales proportionally. |
+| **Mini mixer** | Opens or closes the small floating window. Resize it freely: all its content (icons, sliders, buttons) scales proportionally. The mini mixer's **Master** slider sets the main volume of the selected device. |
 | **Update** | Checks GitHub for a newer version. At startup a quick silent check runs: if the app is up to date, nothing appears; otherwise the button shows the new version and a message appears in the status bar. With the installer, it downloads and runs the new setup; with the portable exe, it replaces `OpenWinMixer.exe` and restarts the app. Nothing is installed without confirmation. |
 
 As soon as an app opens a window, its row appears right away as "waiting for
