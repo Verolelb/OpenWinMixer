@@ -13,14 +13,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.4.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.5.exe">
     <img src="https://img.shields.io/badge/Download-Installer-2f6df6?logo=windows&logoColor=white" alt="Télécharger l'installateur OpenWinMixer">
   </a>
-  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.4.exe">
-    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.4.exe">
+  <a href="https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.5.exe">
+    <img src="https://img.shields.io/badge/Download-Portable%20.exe-4b5563?logo=windows&logoColor=white" alt="Télécharger OpenWinMixer-Portable-1.6.5.exe">
   </a>
-  <a href="https://paypal.me/NicolasDEROUSSEAUX">
-    <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-2f6df6?logo=paypal&logoColor=white" alt="Buy me a coffee (PayPal)">
+  <a href="https://ko-fi.com/Y1S32DARR7">
+    <img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-72a4f2?logo=kofi&logoColor=white" alt="Support me on Ko-fi">
   </a>
 </p>
 
@@ -108,12 +108,12 @@ autres, avec les outils audio officiels de Windows.
 Deux choix, pour le même résultat :
 
 - **L'installateur (recommandé)** :
-  [télécharger `OpenWinMixer-Setup-1.6.4.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.4.exe),
+  [télécharger `OpenWinMixer-Setup-1.6.5.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.5.exe),
   puis double-cliquer dessus. Il installe OpenWinMixer pour votre compte
   (aucun droit administrateur demandé), ajoute un raccourci dans le menu
   Démarrer et un désinstalleur dans **Paramètres > Applications**.
 - **La version portable** :
-  [télécharger `OpenWinMixer-Portable-1.6.4.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.4.exe)
+  [télécharger `OpenWinMixer-Portable-1.6.5.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.5.exe)
   (ou passer par la page [Releases](https://github.com/Verolelb/OpenWinMixer/releases)),
   puis double-cliquer dessus. Rien à installer.
 
@@ -424,9 +424,9 @@ Ces fichiers restent sur l'ordinateur et ne sont pas versionnés.
 
 ### Soutenir le projet
 
-Si OpenWinMixer vous rend service, le bouton **☕ Buy me a coffee** en haut de
+Si OpenWinMixer vous rend service, le bouton **☕ Support me on Ko-fi** en haut de
 ce README, et le même bouton dans la barre du bas de l'application, permettent
-de soutenir le projet via PayPal.
+de soutenir le projet via Ko-fi.
 
 ### Licence
 
@@ -515,12 +515,12 @@ apps' sound through the official Windows audio interfaces.
 Two choices, same result:
 
 - **Installer (recommended)**:
-  [download `OpenWinMixer-Setup-1.6.4.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.4.exe)
+  [download `OpenWinMixer-Setup-1.6.5.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Setup-1.6.5.exe)
   and double-click it. It installs OpenWinMixer for your account (no admin
   rights needed), adds a Start Menu shortcut and an uninstaller in
   **Settings > Apps**.
 - **Portable build**:
-  [download `OpenWinMixer-Portable-1.6.4.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.4.exe)
+  [download `OpenWinMixer-Portable-1.6.5.exe`](https://github.com/Verolelb/OpenWinMixer/releases/latest/download/OpenWinMixer-Portable-1.6.5.exe)
   (or use the [Releases](https://github.com/Verolelb/OpenWinMixer/releases) page),
   then double-click it. Nothing to install.
 
@@ -805,9 +805,9 @@ These files stay on the computer and are not versioned.
 
 ### Support the project
 
-If OpenWinMixer is useful to you, the **☕ Buy me a coffee** button at the top of
-this README, and the same button in the bottom bar of the app, let you support
-the project through PayPal.
+If OpenWinMixer is useful to you, the **☕ Support me on Ko-fi** button at the top
+of this README, and the same button in the bottom bar of the app, let you
+support the project through Ko-fi.
 
 ### License
 

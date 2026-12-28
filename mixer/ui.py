@@ -69,7 +69,7 @@ ASSETS_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets"
 )
 WINDOW_TITLE = "OpenWinMixer — table de mixage Windows"
-DONATE_URL = "https://paypal.me/NicolasDEROUSSEAUX"
+DONATE_URL = "https://ko-fi.com/Y1S32DARR7"
 
 
 def window_title() -> str:
@@ -984,19 +984,19 @@ class MixerApp:
             font=ui_font(8, bold=True),
         )
         self.update_btn.pack(side="right", padx=(10, 0))
-        self.coffee_button = PillButton(
+        self.kofi_button = PillButton(
             status,
-            "☕  Buy me a coffee",
+            "☕  Support me on Ko-fi",
             self.open_donate,
             bg=BG,
-            fill="#2f6df6",
-            hover="#4a80ff",
+            fill="#72a4f2",
+            hover="#8fb8f5",
             fg="#ffffff",
             height=24,
             padx=10,
             font=ui_font(8, bold=True),
         )
-        self.coffee_button.pack(side="right", padx=(10, 0))
+        self.kofi_button.pack(side="right", padx=(10, 0))
         self.status_right = tk.Label(
             status,
             text="",
